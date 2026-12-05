@@ -1,5 +1,6 @@
-import { MailIcon, MessageSquareHeart } from 'lucide-react';
-import Link from 'next/link';
+import { Link } from '@/i18n/navigation';
+import { MailIcon } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import {
   ResponsiveDialog,
   ResponsiveDialogContent,
@@ -10,19 +11,26 @@ import {
 } from './chat/responsive-drawer-dialog';
 import { Button } from './ui/button';
 type Props = {
-  children: React.ReactNode;
+  /** The trigger. Omit it to open the dialog through `open` instead. */
+  children?: React.ReactNode;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
 };
 
-function FeedbackDialog({ children }: Props) {
+function FeedbackDialog({ children, open, onOpenChange }: Props) {
+  const t = useTranslations('common.feedbackDialog');
+
   return (
-    <ResponsiveDialog>
-      <ResponsiveDialogTrigger asChild>{children}</ResponsiveDialogTrigger>
+    <ResponsiveDialog open={open} onOpenChange={onOpenChange}>
+      {children && (
+        <ResponsiveDialogTrigger asChild>{children}</ResponsiveDialogTrigger>
+      )}
 
       <ResponsiveDialogContent>
         <ResponsiveDialogHeader>
-          <ResponsiveDialogTitle>Feedback!</ResponsiveDialogTitle>
+          <ResponsiveDialogTitle>{t('title')}</ResponsiveDialogTitle>
           <ResponsiveDialogDescription>
-            Wir freuen uns über Feedback zu wahl.chat.
+            {t('description')}
           </ResponsiveDialogDescription>
         </ResponsiveDialogHeader>
 
@@ -30,16 +38,7 @@ function FeedbackDialog({ children }: Props) {
           <Button asChild variant="outline">
             <Link href="mailto:info@wahl.chat">
               <MailIcon />
-              Schreibe uns eine E-Mail
-            </Link>
-          </Button>
-          <Button asChild variant="outline">
-            <Link
-              href="https://forms.fillout.com/t/cGozfJUor9us"
-              target="_blank"
-            >
-              <MessageSquareHeart />
-              Fülle unser Feedback-Formular aus
+              {t('email')}
             </Link>
           </Button>
         </div>

@@ -11,12 +11,16 @@ import { useStudyRunning } from '@/components/providers/study-status-provider';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Link } from '@/i18n/navigation';
+import { oauthErrorAction } from '@/lib/auth/oauth-errors';
 import { getBriefingSubscription, getUser } from '@/lib/firebase/firebase';
 import { FirebaseError } from 'firebase/app';
 import {
   EmailAuthProvider,
   GithubAuthProvider,
   GoogleAuthProvider,
+  type OAuthCredential,
+  type User,
   getAuth,
   linkWithCredential,
   linkWithPopup,
@@ -24,7 +28,7 @@ import {
   signInWithEmailAndPassword,
 } from 'firebase/auth';
 import { ChevronLeftIcon } from 'lucide-react';
-import Link from 'next/link';
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import PasswordResetForm from './password-reset-form';
@@ -43,30 +47,24 @@ type Props = {
   purpose?: LoginPurpose;
 };
 
-const DESCRIPTIONS: Record<
-  LoginPurpose,
-  Record<'login' | 'register', string>
-> = {
+const DESCRIPTION_KEYS = {
   'chat-history': {
-    login:
-      'Du kannst dich bei wahl.chat anmelden um deine Chatverläufe zu speichern und mit mehreren Geräten abzurufen.',
-    register:
-      'Du kannst dich bei wahl.chat registrieren um deine Chatverläufe zu speichern und mit mehreren Geräten abzurufen.',
+    login: 'loginDescription',
+    register: 'registerDescription',
   },
   briefings: {
-    login: 'Melde dich an, danach wählst du deine Themen für dein Briefing.',
-    register:
-      'Registriere dich mit E-Mail und Passwort, danach wählst du deine Themen für dein Briefing.',
+    login: 'briefingsLoginDescription',
+    register: 'briefingsRegisterDescription',
   },
   account: {
-    login:
-      'Melde dich an, um deine Chats und dein Briefing auf allen Geräten zu nutzen.',
-    register:
-      'Registriere dich, um deine Chats und dein Briefing auf allen Geräten zu nutzen.',
+    login: 'accountLoginDescription',
+    register: 'accountRegisterDescription',
   },
-};
+} as const;
 
 function LoginForm({ onSuccess, purpose = 'chat-history' }: Props) {
+  const t = useTranslations('auth');
+  const tErrors = useTranslations('errors');
   const { refreshUser } = useAnonymousAuth();
   const studyRunning = useStudyRunning();
   // The briefing sign-up opens on its own pitch; its email option is
@@ -77,6 +75,11 @@ function LoginForm({ onSuccess, purpose = 'chat-history' }: Props) {
   const [isLoading, setIsLoading] = useState(false);
   const [allowNewsletter, setAllowNewsletter] = useState(false);
   const [showOnboarding, setShowOnboarding] = useState(false);
+  // A provider credential whose email already has a password account. It is
+  // linked to that account once the password sign-in succeeds.
+  const [pendingCredential, setPendingCredential] =
+    useState<OAuthCredential | null>(null);
+  const [pendingEmail, setPendingEmail] = useState('');
 
   const handleAuthSuccess = async () => {
     await refreshUser();
@@ -94,7 +97,7 @@ function LoginForm({ onSuccess, purpose = 'chat-history' }: Props) {
         subscription?.status === 'paused'
       ) {
         onSuccess();
-        toast.success('Willkommen zurück! Dein Briefing läuft schon.');
+        toast.success(t('loginForm.briefingWelcomeBack'));
       } else {
         setShowOnboarding(true);
       }
@@ -119,14 +122,17 @@ function LoginForm({ onSuccess, purpose = 'chat-history' }: Props) {
 
   const handleAuthError = (error: unknown, provider: AuthProvider) => {
     if (error instanceof FirebaseError) {
-      if (error.code === 'auth/invalid-credential') {
-        return toast.error('Die eingegebenen Daten sind ungültig.');
-      }
-      if (error.code === 'auth/credential-already-in-use') {
-        return handleCredentialAlreadyInUse(error, provider);
-      }
-      if (error.code === 'auth/provider-already-linked') {
-        return handleProviderAlreadyLinked();
+      switch (oauthErrorAction(error.code)) {
+        case 'invalid-credential':
+          return toast.error(t('loginForm.invalidCredentials'));
+        case 'sign-in-with-credential':
+          return signInWithExistingCredential(error, provider);
+        case 'already-linked':
+          return handleProviderAlreadyLinked();
+        case 'popup-blocked':
+          return toast.error(t('loginForm.popupBlocked'));
+        case 'ignore':
+          return;
       }
     }
 
@@ -134,32 +140,65 @@ function LoginForm({ onSuccess, purpose = 'chat-history' }: Props) {
     showErrorReloadToast();
   };
 
-  const handleCredentialAlreadyInUse = async (
+  const signInWithExistingCredential = async (
     error: FirebaseError,
     provider: AuthProvider,
   ) => {
-    const auth = getAuth();
-
-    let credential = null;
-    if (provider === 'google') {
-      credential = GoogleAuthProvider.credentialFromError(error);
-    } else if (provider === 'github') {
-      credential = GithubAuthProvider.credentialFromError(error);
-    } else if (provider === 'email') {
+    if (provider === 'email') {
+      setIsRegister(false);
+      toast.error(t('loginForm.emailInUse'));
       return;
     }
 
+    const credential =
+      provider === 'google'
+        ? GoogleAuthProvider.credentialFromError(error)
+        : GithubAuthProvider.credentialFromError(error);
+
     if (!credential) {
+      console.error(error);
       showErrorReloadToast();
       return;
     }
 
     try {
-      await signInWithCredential(auth, credential);
+      await signInWithCredential(getAuth(), credential);
       await handleAuthSuccess();
     } catch (signInError) {
-      handleAuthError(signInError, provider);
+      // Firebase lets Google take over an account with the same email, but
+      // not GitHub: the owner has to sign in with the password first.
+      if (
+        signInError instanceof FirebaseError &&
+        signInError.code === 'auth/account-exists-with-different-credential'
+      ) {
+        const email = signInError.customData?.email;
+        askForPassword(credential, typeof email === 'string' ? email : '');
+        return;
+      }
+
+      // Not handleAuthError: its credential path would retry this sign-in.
+      console.error(signInError);
+      showErrorReloadToast();
     }
+  };
+
+  const askForPassword = (credential: OAuthCredential, email: string) => {
+    setPendingCredential(credential);
+    setPendingEmail(email);
+    setShowWeekly(false);
+    setIsRegister(false);
+  };
+
+  const linkPendingCredential = async (user: User) => {
+    if (!pendingCredential) return;
+
+    try {
+      await linkWithCredential(user, pendingCredential);
+    } catch (error) {
+      // The password sign-in itself worked; a missed link must not undo it.
+      console.error('Could not link the provider to the account', error);
+    }
+    setPendingCredential(null);
   };
 
   const handleProviderAlreadyLinked = async () => {
@@ -174,7 +213,8 @@ function LoginForm({ onSuccess, purpose = 'chat-history' }: Props) {
   const handleLogin = async (email: string, password: string) => {
     const auth = getAuth();
     try {
-      await signInWithEmailAndPassword(auth, email, password);
+      const { user } = await signInWithEmailAndPassword(auth, email, password);
+      await linkPendingCredential(user);
       await handleAuthSuccess();
     } catch (error) {
       handleAuthError(error, 'email');
@@ -210,18 +250,7 @@ function LoginForm({ onSuccess, purpose = 'chat-history' }: Props) {
     }
 
     try {
-      const result = await linkWithPopup(auth.currentUser, provider);
-      const credential =
-        provider instanceof GoogleAuthProvider
-          ? GoogleAuthProvider.credentialFromResult(result)
-          : GithubAuthProvider.credentialFromResult(result);
-
-      if (!credential) {
-        showErrorReloadToast();
-        return;
-      }
-
-      await linkWithCredential(auth.currentUser, credential);
+      await linkWithPopup(auth.currentUser, provider);
       await handleAuthSuccess();
     } catch (error) {
       handleAuthError(
@@ -253,13 +282,11 @@ function LoginForm({ onSuccess, purpose = 'chat-history' }: Props) {
   };
 
   const showErrorReloadToast = () => {
-    toast.error(
-      'Es ist ein Fehler aufgetreten. Bitte lade die Seite neu und versuche es erneut.',
-    );
+    toast.error(tErrors('reloadAndRetry'));
   };
 
   const showSuccessToast = () => {
-    toast.success('Erfolgreich angemeldet');
+    toast.success(t('loginForm.success'));
   };
 
   const handleResetPassword = async () => {
@@ -316,32 +343,48 @@ function LoginForm({ onSuccess, purpose = 'chat-history' }: Props) {
           disabled={isLoading}
         >
           <ChevronLeftIcon className="size-4" aria-hidden />
-          Zurück
+          {t('back')}
         </Button>
       )}
       <div className="mb-4">
         <ResponsiveDialogTitle className="text-center text-2xl font-bold md:text-left">
-          {isRegister ? 'Registrieren' : 'Anmelden'}
+          {isRegister ? t('register') : t('login')}
         </ResponsiveDialogTitle>
         <ResponsiveDialogDescription className="text-center text-sm text-muted-foreground md:text-left">
-          {DESCRIPTIONS[purpose][isRegister ? 'register' : 'login']}
+          {t(
+            `loginForm.${DESCRIPTION_KEYS[purpose][isRegister ? 'register' : 'login']}`,
+          )}
         </ResponsiveDialogDescription>
       </div>
 
+      {pendingCredential && (
+        <p className="rounded-md border border-border p-3 text-sm">
+          {t('loginForm.linkWithPassword', {
+            provider:
+              pendingCredential.providerId === 'google.com'
+                ? 'Google'
+                : 'Github',
+          })}
+        </p>
+      )}
+
       <div className="flex flex-col">
         <div className="mt-4 grid gap-1">
-          <Label htmlFor="email">Email</Label>
+          <Label htmlFor="email">{t('emailLabel')}</Label>
           <Input
+            // Re-mounts so the address from a provider collision is filled in.
+            key={pendingEmail}
             id="email"
             name="email"
             type="email"
-            placeholder="max@mustermann.de"
+            placeholder={t('emailPlaceholder')}
+            defaultValue={pendingEmail}
             required
           />
         </div>
         <div className="my-4 grid gap-1">
           <div className="flex items-center">
-            <Label htmlFor="password">Passwort</Label>
+            <Label htmlFor="password">{t('passwordLabel')}</Label>
             <Button
               variant="link"
               className="ml-auto inline-block h-fit p-0 text-sm underline-offset-4 hover:underline"
@@ -349,7 +392,7 @@ function LoginForm({ onSuccess, purpose = 'chat-history' }: Props) {
               size="sm"
               type="button"
             >
-              Passwort vergessen?
+              {t('forgotPassword')}
             </Button>
           </div>
           <Input
@@ -363,20 +406,30 @@ function LoginForm({ onSuccess, purpose = 'chat-history' }: Props) {
         </div>
         <div className="flex flex-col gap-2">
           <Button type="submit" className="w-full" disabled={isLoading}>
-            {isRegister ? 'Registrieren' : 'Anmelden'}
+            {isRegister ? t('register') : t('login')}
           </Button>
           <p className="text-center text-xs text-muted-foreground">
-            Mit deinem Klick auf {isRegister ? 'Registrieren' : 'Anmelden'}{' '}
-            akzeptierst du unsere{' '}
-            <Link href="/datenschutz" target="_blank" className="underline">
-              Datenschutzerklärung
-            </Link>
-            .
+            {t.rich(
+              isRegister
+                ? 'loginForm.registerConsent'
+                : 'loginForm.loginConsent',
+              {
+                link: (chunks) => (
+                  <Link
+                    href="/datenschutz"
+                    target="_blank"
+                    className="underline"
+                  >
+                    {chunks}
+                  </Link>
+                ),
+              },
+            )}
           </p>
 
           <div className="relative my-4 text-center text-sm after:absolute after:inset-0 after:top-1/2 after:z-0 after:flex after:items-center after:border-t after:border-border">
             <span className="relative z-10 bg-background px-2 text-muted-foreground">
-              Oder nutze einen der folgenden Anbieter
+              {t('loginForm.otherProviders')}
             </span>
           </div>
 
@@ -389,7 +442,7 @@ function LoginForm({ onSuccess, purpose = 'chat-history' }: Props) {
               type="button"
             >
               <GoogleIcon className="!size-3" />
-              Mit Google anmelden
+              {t('loginForm.google')}
             </Button>
             <Button
               variant="outline"
@@ -399,13 +452,13 @@ function LoginForm({ onSuccess, purpose = 'chat-history' }: Props) {
               onClick={handleGithubLogin}
             >
               <GithubIcon className="!size-3" />
-              Mit Github anmelden
+              {t('loginForm.github')}
             </Button>
           </div>
         </div>
       </div>
       <div className="mt-4 text-center text-sm">
-        {isRegister ? 'Hast du schon einen Account?' : 'Noch keinen Account?'}{' '}
+        {isRegister ? t('hasAccount') : t('noAccount')}{' '}
         <Button
           size="sm"
           type="button"

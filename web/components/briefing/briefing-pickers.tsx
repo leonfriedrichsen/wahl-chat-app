@@ -1,15 +1,16 @@
 'use client';
 
 import { Checkbox } from '@/components/ui/checkbox';
+import { Link } from '@/i18n/navigation';
 import {
   BRIEFING_PARLIAMENTS,
   BRIEFING_TOPIC_KEYS,
 } from '@/lib/briefing/subscription';
-import { topicTitle } from '@/lib/daily/topics';
+import { topicKey } from '@/lib/daily/topics';
 import type { DigestParliamentId } from '@/lib/firebase/firebase.types';
 import { cn } from '@/lib/utils';
 import { CheckIcon } from 'lucide-react';
-import Link from 'next/link';
+import { useTranslations } from 'next-intl';
 import { useId } from 'react';
 
 const CHIP =
@@ -32,6 +33,7 @@ export function TopicPicker({
   onChange: (topics: string[]) => void;
   disabled?: boolean;
 }) {
+  const t = useTranslations('topics');
   return (
     <div className="flex flex-wrap gap-2">
       {BRIEFING_TOPIC_KEYS.map((topic) => {
@@ -46,7 +48,7 @@ export function TopicPicker({
             className={cn(CHIP, active ? CHIP_ON : CHIP_OFF)}
           >
             {active && <CheckIcon className="size-3.5" aria-hidden />}
-            {topicTitle(topic)}
+            {t(`${topicKey(topic)}.title`)}
           </button>
         );
       })}

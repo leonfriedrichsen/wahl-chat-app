@@ -8,8 +8,9 @@ import {
 import GithubIcon from '@/components/icons/github-icon';
 import GoogleIcon from '@/components/icons/google-icon';
 import { Button } from '@/components/ui/button';
+import { Link } from '@/i18n/navigation';
 import { MailIcon } from 'lucide-react';
-import Link from 'next/link';
+import { useTranslations } from 'next-intl';
 
 /**
  * What a briefing looks like: one sitting week, the matters on the reader's
@@ -19,6 +20,7 @@ import Link from 'next/link';
  * names no topic.
  */
 function SampleBriefing() {
+  const t = useTranslations('auth.weekly.sample');
   return (
     <div
       aria-hidden
@@ -29,39 +31,29 @@ function SampleBriefing() {
           <Logo variant="small" className="size-3.5 text-white" />
         </span>
         <div className="min-w-0 flex-1 leading-tight">
-          <div className="text-[11px] font-bold">
-            Bundestag · Sitzungswoche 42
-          </div>
+          <div className="text-[11px] font-bold">{t('heading')}</div>
           <div className="truncate text-[11px] text-muted-foreground">
-            3 Beschlüsse zu deinen Themen
+            {t('subtitle')}
           </div>
         </div>
         <span className="text-[10px] font-bold text-muted-foreground">
-          Beispiel
+          {t('badge')}
         </span>
       </div>
       <ul className="flex flex-col divide-y divide-border text-xs leading-snug">
         <li className="px-3.5 py-2.5">
           <div className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
-            Klimaschutz und Umwelt
+            {t('topic1')}
           </div>
-          <div className="font-semibold">
-            CO₂-Preis bleibt 2027 auf dem Niveau von 2026
-          </div>
-          <div className="text-muted-foreground">
-            Angenommen · 303 dafür, 210 dagegen
-          </div>
+          <div className="font-semibold">{t('decision1')}</div>
+          <div className="text-muted-foreground">{t('result1')}</div>
         </li>
         <li className="px-3.5 py-2.5 [mask-image:linear-gradient(180deg,#000_40%,transparent)]">
           <div className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
-            Außenpolitik und Europa
+            {t('topic2')}
           </div>
-          <div className="font-semibold">
-            Bundeswehr bleibt bis Oktober 2027 im Roten Meer
-          </div>
-          <div className="text-muted-foreground">
-            Angenommen · 421 dafür, 66 dagegen
-          </div>
+          <div className="font-semibold">{t('decision2')}</div>
+          <div className="text-muted-foreground">{t('result2')}</div>
         </li>
       </ul>
     </div>
@@ -86,17 +78,16 @@ function WeeklySignup({
   onLogin: () => void;
   disabled: boolean;
 }) {
+  const t = useTranslations('auth.weekly');
   return (
     <div className="flex flex-col gap-4 p-4 md:p-0">
       <SampleBriefing />
       <div className="flex flex-col gap-2">
         <ResponsiveDialogTitle className="text-left text-2xl font-extrabold leading-tight tracking-tight">
-          Dein Briefing zum Bundestag
+          {t('title')}
         </ResponsiveDialogTitle>
         <ResponsiveDialogDescription className="text-left text-[15px] text-muted-foreground">
-          Nach jeder Sitzungswoche: was zu deinen Themen beschlossen und
-          debattiert wurde, mit Quellen. Per E-Mail bekommst du einen kurzen
-          Hinweis, wenn dein Briefing bereitliegt.
+          {t('pitch')}
         </ResponsiveDialogDescription>
       </div>
       <div className="flex flex-col gap-3">
@@ -109,11 +100,11 @@ function WeeklySignup({
           <span className="flex size-6 items-center justify-center rounded-full bg-white">
             <GoogleIcon className="!size-3.5" />
           </span>
-          Mit Google
+          {t('google')}
         </Button>
         <div className="relative text-center text-sm after:absolute after:inset-0 after:top-1/2 after:z-0 after:border-t after:border-border">
           <span className="relative z-10 bg-background px-2 text-muted-foreground">
-            oder
+            {t('or')}
           </span>
         </div>
         <div className="grid grid-cols-2 gap-2">
@@ -125,7 +116,7 @@ function WeeklySignup({
             disabled={disabled}
           >
             <MailIcon className="size-4" aria-hidden />
-            Mit E-Mail
+            {t('email')}
           </Button>
           <Button
             type="button"
@@ -135,19 +126,21 @@ function WeeklySignup({
             disabled={disabled}
           >
             <GithubIcon className="!size-4" />
-            Mit GitHub
+            {t('github')}
           </Button>
         </div>
       </div>
       <p className="text-center text-xs text-muted-foreground">
-        Mit der Anmeldung akzeptierst du unsere{' '}
-        <Link href="/datenschutz" target="_blank" className="underline">
-          Datenschutzerklärung
-        </Link>
-        .
+        {t.rich('consent', {
+          link: (chunks) => (
+            <Link href="/datenschutz" target="_blank" className="underline">
+              {chunks}
+            </Link>
+          ),
+        })}
       </p>
       <p className="text-center text-sm text-muted-foreground">
-        Schon dabei?{' '}
+        {t('already')}{' '}
         <Button
           type="button"
           variant="link"
@@ -155,7 +148,7 @@ function WeeklySignup({
           onClick={onLogin}
           disabled={disabled}
         >
-          Anmelden
+          {t('login')}
         </Button>
       </p>
     </div>

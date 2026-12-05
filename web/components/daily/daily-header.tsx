@@ -2,26 +2,28 @@ import LoginButton from '@/components/auth/login-button';
 import UserAvatar from '@/components/auth/user-avatar';
 import BriefingSignedInEntry from '@/components/briefing/briefing-signed-in-entry';
 import Logo from '@/components/chat/logo';
-import { SITE_LINKS } from '@/lib/site-links';
+import MobileNavbar from '@/components/navbar/mobile-navbar';
+import { Link } from '@/i18n/navigation';
+import { HEADER_ASK_SLOT } from '@/lib/daily/chat-handoff';
 import { IS_EMBEDDED, cn } from '@/lib/utils';
-import { MessageCircleIcon } from 'lucide-react';
-import Link from 'next/link';
-import { FOCUS_RING, MUTED_TEXT } from './card-styles';
+import { FOCUS_RING } from './card-styles';
 import SignInButton from './sign-in-button';
 import WeeklySignupButton from './weekly-signup-button';
 
 /**
  * The site header on the feed's column width, so the logo and the login
  * button line up with the cards: "wahl.chat / News", the product's name next
- * to the brand. The Chat link opens the current election's page.
- * "Briefing abonnieren" is the sign-up for the briefing after each sitting week;
- * "Anmelden" is a plain sign-in, so nobody has to go through the briefing
- * pitch to reach their account.
- * Anleitung and Spenden live in the footer.
+ * to the brand. "Briefing abonnieren" is the sign-up for the briefing after
+ * each sitting week; "Anmelden" is a plain sign-in, so nobody has to go
+ * through the briefing pitch to reach their account. Stimmt's? sits in the
+ * menu while the game is switched on (`stimmtsEnabled`, the server's reading
+ * of the switch), with the rest (Chat, Anleitung, Spenden, Feedback, theme
+ * and language). The menu is shown at every width, since the feed's column
+ * reads as the phone layout.
  */
-function DailyHeader({ chatHref }: { chatHref: string }) {
+function DailyHeader({ stimmtsEnabled }: { stimmtsEnabled: boolean }) {
   return (
-    <header className="sticky top-0 z-30 h-header border-b border-[var(--daily-border)] bg-[var(--daily-canvas)]">
+    <header className="daily-header sticky top-0 z-30 h-header border-b border-[var(--daily-border)] bg-[var(--daily-canvas)]">
       <div className="mx-auto flex size-full max-w-screen-sm items-center justify-between gap-2 px-4 sm:gap-4">
         <Link
           href="/"
@@ -44,22 +46,13 @@ function DailyHeader({ chatHref }: { chatHref: string }) {
           </span>
         </Link>
 
+        <div
+          id={HEADER_ASK_SLOT}
+          className="hidden min-w-0 flex-1 justify-center md:flex"
+        />
+
         {!IS_EMBEDDED && (
           <nav className="flex items-center gap-1 sm:gap-2">
-            <Link
-              href={chatHref}
-              className={cn(
-                FOCUS_RING,
-                'flex min-h-10 items-center gap-1.5 rounded-lg px-2 text-[15px] transition-colors hover:text-[var(--daily-ink)] sm:gap-2 sm:px-3 sm:text-[17px]',
-                MUTED_TEXT,
-              )}
-            >
-              <MessageCircleIcon className="size-4" aria-hidden />
-              {/* The narrowest phones keep the icon, so the briefing button fits. */}
-              <span className="max-[380px]:sr-only">
-                {SITE_LINKS.chat.label}
-              </span>
-            </Link>
             <BriefingSignedInEntry />
             <LoginButton
               purpose="briefings"
@@ -72,6 +65,7 @@ function DailyHeader({ chatHref }: { chatHref: string }) {
               noUserChildren={<SignInButton />}
               userChildren={<UserAvatar />}
             />
+            <MobileNavbar alwaysVisible stimmtsServerEnabled={stimmtsEnabled} />
           </nav>
         )}
       </div>

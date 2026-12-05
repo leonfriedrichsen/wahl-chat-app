@@ -1,23 +1,26 @@
 'use client';
 
 import {
+  ABSENT_RING,
   type PartyArc,
+  SEAT_VOTES,
   type SeatVote,
-  VOTE_LABELS,
+  coord,
   isUnaffiliated,
   layoutHemicycle,
+  layoutShare,
+  seatShape,
   voteBreakdown,
   voteTotals,
 } from '@/lib/daily/hemicycle';
 import { SEAT_FILLS } from '@/lib/daily/palette';
 import type { DigestVoteParty } from '@/lib/firebase/firebase.types';
 import { buildPartyImageUrl, cn } from '@/lib/utils';
+import { useTranslations } from 'next-intl';
 import { useMemo, useState } from 'react';
 
 // Other Fraktionen fade back while one is selected.
 const DIMMED_OPACITY = 0.18;
-
-const ABSENT_RING = '#A1A1AA';
 
 // Faction markers sit just outside the outer row, at the middle of the
 // faction's block, like the seat labels in a printed Sitzverteilung.
@@ -31,12 +34,6 @@ const MARKER_PAD = 0.015;
 // The score sits in the hollow centre, small enough to clear the inner row.
 const SCORE_FONT = 0.13;
 const SCORE_SUB_FONT = 0.075;
-
-// Fixed precision so the server-rendered SVG and the hydrating client agree
-// to the character; raw trig results can differ in their last digits.
-function coord(value: number): string {
-  return value.toFixed(4);
-}
 
 function FactionMarker({
   arc,
@@ -110,14 +107,15 @@ type Props = {
  * Nein, Nicht beteiligt, left to right): the split is exact, the seat is not.
  */
 export function Hemicycle({ parties, className, selected, onSelect }: Props) {
+  const t = useTranslations('feed');
   const layout = useMemo(() => layoutHemicycle(parties), [parties]);
   const totals = useMemo(() => voteTotals(parties), [parties]);
   const r = layout.seatRadius;
 
   const dimmed = (partyId: string) => Boolean(selected) && partyId !== selected;
 
-  const label = `Abstimmungsergebnis: ${totals.yes} Ja, ${totals.no} Nein, ${totals.abstain} Enthaltungen, ${totals.absent} nicht beteiligt. ${layout.arcs
-    .map((a) => `${a.name}: ${a.seats} Sitze`)
+  const label = `${t('voteResult', totals)} ${layout.arcs
+    .map((a) => t('seats', { name: a.name, seats: a.seats }))
     .join(', ')}.`;
 
   return (
@@ -127,32 +125,20 @@ export function Hemicycle({ parties, className, selected, onSelect }: Props) {
       role="img"
       aria-label={label}
     >
-      {layout.seats.map((seat, i) => {
-        const absent = seat.vote === 'absent';
-        return (
-          // Pointer only: the Fraktion list under the chart is the keyboard path.
-          // biome-ignore lint/a11y/useKeyWithClickEvents: see above
-          // biome-ignore lint/nursery/noStaticElementInteractions: see above
-          <circle
-            // Seats have no identity beyond their position in the layout.
-            // biome-ignore lint/suspicious/noArrayIndexKey: stable per layout
-            key={i}
-            onClick={onSelect && (() => onSelect(seat.partyId))}
-            opacity={dimmed(seat.partyId) ? DIMMED_OPACITY : 1}
-            className={cn(onSelect && 'cursor-pointer')}
-            cx={coord(seat.x)}
-            cy={coord(-seat.y)}
-            r={coord(absent ? r * 0.8 : r)}
-            fill={
-              absent
-                ? '#FFFFFF'
-                : SEAT_FILLS[seat.vote as keyof typeof SEAT_FILLS]
-            }
-            stroke={absent ? ABSENT_RING : undefined}
-            strokeWidth={absent ? coord(r * 0.4) : undefined}
-          />
-        );
-      })}
+      {layout.seats.map((seat, i) => (
+        // Pointer only: the Fraktion list under the chart is the keyboard path.
+        // biome-ignore lint/a11y/useKeyWithClickEvents: see above
+        // biome-ignore lint/nursery/noStaticElementInteractions: see above
+        <circle
+          // Seats have no identity beyond their position in the layout.
+          // biome-ignore lint/suspicious/noArrayIndexKey: stable per layout
+          key={i}
+          onClick={onSelect && (() => onSelect(seat.partyId))}
+          opacity={dimmed(seat.partyId) ? DIMMED_OPACITY : 1}
+          className={cn(onSelect && 'cursor-pointer')}
+          {...seatShape(seat, r)}
+        />
+      ))}
 
       {layout.arcs
         .filter((arc) => !isUnaffiliated(arc.partyId))
@@ -174,7 +160,7 @@ export function Hemicycle({ parties, className, selected, onSelect }: Props) {
           fontSize={SCORE_SUB_FONT}
           style={{ fill: 'var(--daily-muted)' }}
         >
-          Ja : Nein
+          {t('yesNo')}
         </text>
       </g>
     </svg>
@@ -189,6 +175,7 @@ export function SeatLegend({
   parties: DigestVoteParty[];
   className?: string;
 }) {
+  const t = useTranslations('feed');
   const totals = voteTotals(parties);
   return (
     <ul
@@ -197,10 +184,10 @@ export function SeatLegend({
         className,
       )}
     >
-      {(Object.keys(VOTE_LABELS) as SeatVote[]).map((vote) => (
+      {SEAT_VOTES.map((vote) => (
         <li key={vote} className="flex items-center gap-1.5">
           <VoteSwatch vote={vote} />
-          {totals[vote]} {VOTE_LABELS[vote]}
+          {totals[vote]} {t(`seat.${vote}`)}
         </li>
       ))}
     </ul>
@@ -230,6 +217,7 @@ export function PartyVoteBreakdown({
   party: DigestVoteParty;
   id?: string;
 }) {
+  const t = useTranslations('feed');
   const shares = voteBreakdown(party);
   const total = shares.reduce((sum, s) => sum + s.count, 0);
   return (
@@ -239,10 +227,10 @@ export function PartyVoteBreakdown({
       className="flex flex-col gap-2 rounded-xl bg-[var(--daily-surface)] p-4"
     >
       <h4 className="text-[15px] font-semibold">
-        So hat {party.name} gestimmt
+        {t('partyVoted', { name: party.name })}
         <span className="font-normal text-[var(--daily-muted)]">
           {' '}
-          · {total} Abgeordnete
+          · {t('members', { count: total })}
         </span>
       </h4>
       {total > 0 && (
@@ -267,10 +255,38 @@ export function PartyVoteBreakdown({
         {shares.map((s) => (
           <li key={s.vote} className="flex items-center gap-1.5">
             <VoteSwatch vote={s.vote} />
-            {s.count} {s.label}
+            {s.count} {t(`seat.${s.vote}`)}
           </li>
         ))}
       </ul>
     </section>
+  );
+}
+
+/** The readers' answers to "Wie hättest du abgestimmt?" as a small chamber,
+ * shown once the reader has answered themselves. */
+export function CommunityHemicycle({
+  accept,
+  reject,
+  className,
+}: {
+  accept: number;
+  reject: number;
+  className?: string;
+}) {
+  const t = useTranslations('feed');
+  const layout = useMemo(() => layoutShare(accept, reject), [accept, reject]);
+  return (
+    <svg
+      viewBox="-1.05 -1.05 2.1 1.1"
+      className={cn('w-full', className)}
+      role="img"
+      aria-label={t('communityResult', { accept, reject })}
+    >
+      {layout.seats.map((seat, i) => (
+        // biome-ignore lint/suspicious/noArrayIndexKey: stable per layout
+        <circle key={i} {...seatShape(seat, layout.seatRadius)} />
+      ))}
+    </svg>
   );
 }

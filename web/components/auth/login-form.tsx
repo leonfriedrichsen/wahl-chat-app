@@ -1,10 +1,10 @@
 'use client';
 import { useAnonymousAuth } from '@/components/anonymous-auth';
-import BriefingOnboarding from '@/components/briefing/briefing-onboarding';
 import {
   ResponsiveDialogDescription,
   ResponsiveDialogTitle,
 } from '@/components/chat/responsive-drawer-dialog';
+import DossierOnboarding from '@/components/dossier/dossier-onboarding';
 import GithubIcon from '@/components/icons/github-icon';
 import GoogleIcon from '@/components/icons/google-icon';
 import { useStudyRunning } from '@/components/providers/study-status-provider';
@@ -13,7 +13,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Link } from '@/i18n/navigation';
 import { oauthErrorAction } from '@/lib/auth/oauth-errors';
-import { getBriefingSubscription, getUser } from '@/lib/firebase/firebase';
+import { getDossierSubscription, getUser } from '@/lib/firebase/firebase';
 import { FirebaseError } from 'firebase/app';
 import {
   EmailAuthProvider,
@@ -38,7 +38,7 @@ import WeeklySignup from './weekly-signup';
 type AuthProvider = 'google' | 'github' | 'email';
 
 /** Why the reader is asked to sign in. `briefings` is the sign-up for the
- * briefing after each sitting week, which continues into its onboarding;
+ * dossier after each sitting week, which continues into its onboarding;
  * `account` is a plain sign-in, from the feed header's own button. */
 export type LoginPurpose = 'chat-history' | 'briefings' | 'account';
 
@@ -67,7 +67,7 @@ function LoginForm({ onSuccess, purpose = 'chat-history' }: Props) {
   const tErrors = useTranslations('errors');
   const { refreshUser } = useAnonymousAuth();
   const studyRunning = useStudyRunning();
-  // The briefing sign-up opens on its own pitch; its email option is
+  // The dossier sign-up opens on its own pitch; its email option is
   // signing up.
   const [showWeekly, setShowWeekly] = useState(purpose === 'briefings');
   const [isRegister, setIsRegister] = useState(purpose === 'briefings');
@@ -85,19 +85,19 @@ function LoginForm({ onSuccess, purpose = 'chat-history' }: Props) {
     await refreshUser();
     const uid = getAuth().currentUser?.uid;
 
-    // The briefing sign-up goes on to its onboarding, which has its own consent
+    // The dossier sign-up goes on to its onboarding, which has its own consent
     // steps, so the newsletter question is not asked on top of it. A reader
-    // whose briefing is confirmed (signing in on another device) is done; an
+    // whose dossier is confirmed (signing in on another device) is done; an
     // unconfirmed one goes through the onboarding again, which ends in a new
     // confirm link.
     if (uid && purpose === 'briefings') {
-      const subscription = await getBriefingSubscription(uid).catch(() => null);
+      const subscription = await getDossierSubscription(uid).catch(() => null);
       if (
         subscription?.status === 'active' ||
         subscription?.status === 'paused'
       ) {
         onSuccess();
-        toast.success(t('loginForm.briefingWelcomeBack'));
+        toast.success(t('loginForm.dossierWelcomeBack'));
       } else {
         setShowOnboarding(true);
       }
@@ -302,7 +302,7 @@ function LoginForm({ onSuccess, purpose = 'chat-history' }: Props) {
   }
 
   if (showOnboarding) {
-    return <BriefingOnboarding onDone={onSuccess} />;
+    return <DossierOnboarding onDone={onSuccess} />;
   }
 
   if (allowNewsletter) {

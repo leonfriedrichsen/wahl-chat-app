@@ -1324,13 +1324,13 @@ export async function getUser() {
       briefings_waitlist_at: firestoreTimestampToDate(
         data?.briefings_waitlist_at,
       ),
-      briefings_onboarding_dismissed_at: firestoreTimestampToDate(
-        data?.briefings_onboarding_dismissed_at,
+      dossiers_onboarding_dismissed_at: firestoreTimestampToDate(
+        data?.dossiers_onboarding_dismissed_at,
       ),
-      briefing_topics_consent: data?.briefing_topics_consent
+      dossier_topics_consent: data?.dossier_topics_consent
         ? {
-            version: data.briefing_topics_consent.version,
-            at: firestoreTimestampToDate(data.briefing_topics_consent.at),
+            version: data.dossier_topics_consent.version,
+            at: firestoreTimestampToDate(data.dossier_topics_consent.at),
           }
         : undefined,
       survey_status: data?.survey_status

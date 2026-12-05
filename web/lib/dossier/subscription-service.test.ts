@@ -283,7 +283,7 @@ describe('the confirm mail', () => {
   it('carries no topic, and Brevo gets no lists or attributes', async () => {
     const { sent } = await subscribe();
     const request = buildBrevoRequest(sent[0], {
-      email: 'briefing@wahl.chat',
+      email: 'dossier@wahl.chat',
       name: 'wahl.chat',
     });
 

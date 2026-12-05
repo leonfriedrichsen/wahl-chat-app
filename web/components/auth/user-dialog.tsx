@@ -79,11 +79,11 @@ function UserDialog({ children, details, asChild }: Props) {
           <div className="px-4 md:px-0">
             <Button asChild variant="outline" className="w-full">
               <Link
-                href="/einstellungen/briefing"
+                href="/einstellungen/dossier"
                 onClick={() => setIsOpen(false)}
               >
                 <MailIcon className="size-4" />
-                {t('briefingSettings')}
+                {t('dossierSettings')}
               </Link>
             </Button>
           </div>

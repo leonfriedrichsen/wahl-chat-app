@@ -26,7 +26,7 @@ const STATIC_PAGES = [
   '/news',
   '/election-chat',
   '/einstellungen',
-  '/briefing',
+  '/dossier',
   '/stimmts',
   '/api',
 ];

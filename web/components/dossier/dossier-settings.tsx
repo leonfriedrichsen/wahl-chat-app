@@ -19,32 +19,36 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import {
-  type BriefingSubscription,
   CHOOSE_PARLIAMENTS,
+  type DossierSubscription,
   LANDTAGE_NOTE,
-  isBriefingSubscribed,
-} from '@/lib/briefing/subscription';
+  consentCoversNote,
+  hasDossierInterest,
+  isDossierSubscribed,
+  normalizeDossierNote,
+} from '@/lib/dossier/subscription';
 import {
-  setBriefingPaused,
-  startBriefingSubscription,
-  unsubscribeBriefing,
-  updateBriefingParliaments,
-} from '@/lib/briefing/subscription-actions';
+  setDossierPaused,
+  startDossierSubscription,
+  unsubscribeDossier,
+  updateDossierParliaments,
+} from '@/lib/dossier/subscription-actions';
 import {
-  deleteBriefingTopics,
-  saveBriefingTopics,
+  deleteDossierTopics,
+  saveDossierTopics,
 } from '@/lib/firebase/firebase';
 import type { DigestParliamentId } from '@/lib/firebase/firebase.types';
 import { type ReactNode, useState } from 'react';
 import { toast } from 'sonner';
-import { toastBriefingError, withIdToken } from './briefing-client';
-import BriefingOnboarding from './briefing-onboarding';
+import { toastDossierError, withIdToken } from './dossier-client';
+import DossierOnboarding from './dossier-onboarding';
 import {
   ParliamentPicker,
   TopicPicker,
   TopicsConsent,
-} from './briefing-pickers';
-import { useBriefingSubscription } from './use-briefing-subscription';
+  TopicsNote,
+} from './dossier-pickers';
+import { useDossierSubscription } from './use-dossier-subscription';
 
 function Section({
   title,
@@ -69,7 +73,7 @@ function Section({
 }
 
 const STATUS_TEXT: Record<
-  Exclude<BriefingSubscription['status'], 'unsubscribed'>,
+  Exclude<DossierSubscription['status'], 'unsubscribed'>,
   (email: string | null) => ReactNode
 > = {
   pending: (email) => (
@@ -98,7 +102,7 @@ function sameSet<T>(a: T[], b: T[]): boolean {
 function EmailSection({
   subscription,
 }: {
-  subscription: BriefingSubscription;
+  subscription: DossierSubscription;
 }) {
   const { refreshUser } = useAnonymousAuth();
   const [busy, setBusy] = useState(false);
@@ -109,7 +113,7 @@ function EmailSection({
 
   // Status changes apply at once: they are actions, not edits to a form.
   const run = async (
-    action: (idToken: string) => ReturnType<typeof unsubscribeBriefing>,
+    action: (idToken: string) => ReturnType<typeof unsubscribeDossier>,
     success: string,
   ) => {
     setBusy(true);
@@ -118,7 +122,7 @@ function EmailSection({
     if (result.ok) {
       toast.success(success);
     } else {
-      toastBriefingError(result);
+      toastDossierError(result);
     }
   };
 
@@ -136,7 +140,7 @@ function EmailSection({
             onClick={() =>
               run(
                 (idToken) =>
-                  startBriefingSubscription(idToken, subscription.parliaments),
+                  startDossierSubscription(idToken, subscription.parliaments),
                 'Wir haben dir die E-Mail noch einmal geschickt.',
               )
             }
@@ -151,8 +155,8 @@ function EmailSection({
             disabled={busy}
             onClick={() =>
               run(
-                (idToken) => setBriefingPaused(idToken, true),
-                'Dein Briefing ist pausiert.',
+                (idToken) => setDossierPaused(idToken, true),
+                'Dein Dossier ist pausiert.',
               )
             }
           >
@@ -166,8 +170,8 @@ function EmailSection({
             disabled={busy}
             onClick={() =>
               run(
-                (idToken) => setBriefingPaused(idToken, false),
-                'Dein Briefing läuft wieder.',
+                (idToken) => setDossierPaused(idToken, false),
+                'Dein Dossier läuft wieder.',
               )
             }
           >
@@ -184,10 +188,10 @@ function EmailSection({
           </AlertDialogTrigger>
           <AlertDialogContent>
             <AlertDialogHeader>
-              <AlertDialogTitle>Vom Briefing abmelden?</AlertDialogTitle>
+              <AlertDialogTitle>Vom Dossier abmelden?</AlertDialogTitle>
               <AlertDialogDescription>
                 Wir löschen deine E-Mail-Adresse aus dem Verteiler und deine
-                gewählten Themen. Wenn du das Briefing später wieder möchtest,
+                gewählten Themen. Wenn du das Dossier später wieder möchtest,
                 richtest du es neu ein.
               </AlertDialogDescription>
             </AlertDialogHeader>
@@ -196,7 +200,7 @@ function EmailSection({
               <AlertDialogAction
                 onClick={async () => {
                   await run(
-                    unsubscribeBriefing,
+                    unsubscribeDossier,
                     'Du bist abgemeldet. Deine Adresse und Themen sind gelöscht.',
                   );
                   // The server deleted the topics; the page must not keep
@@ -224,18 +228,20 @@ function EmailSection({
 function PreferencesForm({
   subscription,
 }: {
-  subscription: BriefingSubscription;
+  subscription: DossierSubscription;
 }) {
   const { user, refreshUser } = useAnonymousAuth();
   const savedParliaments = subscription.parliaments;
-  const savedTopics = user?.briefing_topics ?? [];
-  const hasConsent = !!user?.briefing_topics_consent;
+  const savedTopics = user?.dossier_topics ?? [];
+  const savedNote = user?.dossier_topics_note ?? null;
+  const hasConsent = !!user?.dossier_topics_consent;
 
   // Null while unedited, so the pickers follow the stored values.
   const [parliamentsDraft, setParliamentsDraft] = useState<
     DigestParliamentId[] | null
   >(null);
   const [topicsDraft, setTopicsDraft] = useState<string[] | null>(null);
+  const [noteDraft, setNoteDraft] = useState<string | null>(null);
   const [consent, setConsent] = useState(false);
   const [busy, setBusy] = useState(false);
 
@@ -243,20 +249,29 @@ function PreferencesForm({
   const topics = topicsDraft ?? savedTopics;
   const parliamentsChanged = !sameSet(parliaments, savedParliaments);
   const topicsChanged = !sameSet(topics, savedTopics);
-  const dirty = parliamentsChanged || topicsChanged;
+  const note = noteDraft ?? savedNote ?? '';
+  const normalizedNote = normalizeDossierNote(note);
+  const noteChanged = normalizedNote !== savedNote;
+  const dirty = parliamentsChanged || topicsChanged || noteChanged;
   // Topics are stored only under a consent; it is asked again whenever none
-  // is stored (after it was withdrawn).
-  const needsConsent = topicsChanged && !hasConsent;
+  // is stored (after it was withdrawn). A note needs a consent whose text
+  // named it; clearing one needs no consent at all.
+  const needsConsent =
+    (topicsChanged && !hasConsent) ||
+    (noteChanged &&
+      normalizedNote !== null &&
+      !consentCoversNote(user?.dossier_topics_consent));
   const canSave =
     dirty &&
     !busy &&
     parliaments.length > 0 &&
-    topics.length > 0 &&
+    hasDossierInterest(topics, note) &&
     (!needsConsent || consent);
 
   const reset = () => {
     setParliamentsDraft(null);
     setTopicsDraft(null);
+    setNoteDraft(null);
     setConsent(false);
   };
 
@@ -268,21 +283,25 @@ function PreferencesForm({
     try {
       if (parliamentsChanged) {
         const result = await withIdToken((idToken) =>
-          updateBriefingParliaments(idToken, parliaments),
+          updateDossierParliaments(idToken, parliaments),
         );
         if (!result.ok) {
-          toastBriefingError(result);
+          toastDossierError(result);
           return;
         }
       }
-      if (topicsChanged) {
-        await saveBriefingTopics(user.uid, topics);
+      if (topicsChanged || noteChanged) {
+        await saveDossierTopics(user.uid, {
+          topics,
+          note: normalizedNote,
+          consentGiven: needsConsent && consent,
+        });
         await refreshUser();
       }
       reset();
       toast.success('Deine Änderungen sind gespeichert.');
     } catch (error) {
-      console.error('Could not save briefing settings', error);
+      console.error('Could not save dossier settings', error);
       toast.error('Das hat nicht geklappt. Bitte versuche es noch einmal.');
     } finally {
       setBusy(false);
@@ -295,14 +314,14 @@ function PreferencesForm({
     }
     setBusy(true);
     try {
-      await deleteBriefingTopics(user.uid);
+      await deleteDossierTopics(user.uid);
       await refreshUser();
       reset();
       toast.success(
         'Deine Themen sind gelöscht. Die E-Mails bekommst du weiter.',
       );
     } catch (error) {
-      console.error('Could not delete briefing topics', error);
+      console.error('Could not delete dossier topics', error);
       toast.error('Das hat nicht geklappt. Bitte versuche es noch einmal.');
     } finally {
       setBusy(false);
@@ -332,7 +351,7 @@ function PreferencesForm({
         title="Themen"
         description={
           <>
-            Dein Briefing zeigt Debatten und Abstimmungen zu diesen Themen. Sie
+            Dein Dossier zeigt Debatten und Abstimmungen zu diesen Themen. Sie
             bleiben bei wahl.chat und stehen nie in einer E-Mail.
             {hasConsent && (
               <>
@@ -355,14 +374,21 @@ function PreferencesForm({
       >
         {/* Deleting the topics leaves the subscription running, so the
             reader is told the emails continue and what to do about it. */}
-        {savedTopics.length === 0 && (
+        {!hasDossierInterest(savedTopics, savedNote) && (
           <p className="rounded-lg border border-border p-3 text-sm">
             Du hast keine Themen gespeichert, die E-Mails nach Sitzungswochen
-            bekommst du aber weiter. Wähle neue Themen oder melde dich oben ab,
-            wenn du keine E-Mails mehr möchtest.
+            bekommst du aber weiter. Wähle neue Themen, beschreib, was dich
+            interessiert, oder melde dich oben ab, wenn du keine E-Mails mehr
+            möchtest.
           </p>
         )}
         <TopicPicker value={topics} onChange={setTopicsDraft} disabled={busy} />
+        <TopicsNote
+          value={note}
+          onChange={setNoteDraft}
+          topicsChosen={topics.length > 0}
+          disabled={busy}
+        />
         {needsConsent && (
           <TopicsConsent
             checked={consent}
@@ -390,7 +416,7 @@ function PreferencesForm({
 }
 
 /**
- * Before the briefing is set up there is nothing to manage: the page offers
+ * Before the dossier is set up there is nothing to manage: the page offers
  * the onboarding, which asks for parliaments, topics and consent in order.
  * Topics a reader stored before unsubscribing stay deletable here.
  */
@@ -404,11 +430,11 @@ function NotSetUp({ onStart }: { onStart: () => void }) {
     }
     setBusy(true);
     try {
-      await deleteBriefingTopics(user.uid);
+      await deleteDossierTopics(user.uid);
       await refreshUser();
       toast.success('Deine Themen sind gelöscht.');
     } catch (error) {
-      console.error('Could not delete briefing topics', error);
+      console.error('Could not delete dossier topics', error);
       toast.error('Das hat nicht geklappt. Bitte versuche es noch einmal.');
     } finally {
       setBusy(false);
@@ -418,13 +444,13 @@ function NotSetUp({ onStart }: { onStart: () => void }) {
   return (
     <div className="flex flex-col gap-4 rounded-lg border border-border p-5">
       <p className="text-[15px] leading-snug">
-        Du hast noch kein Briefing eingerichtet. Wähle Parlamente und Themen,
+        Du hast noch kein Dossier eingerichtet. Wähle Parlamente und Themen,
         dann bekommst du nach jeder Sitzungswoche eine kurze E-Mail.
       </p>
       <Button type="button" className="self-start" onClick={onStart}>
-        Briefing einrichten
+        Dossier einrichten
       </Button>
-      {user?.briefing_topics_consent && (
+      {user?.dossier_topics_consent && (
         <p className="text-xs text-muted-foreground">
           Von einer früheren Einrichtung sind noch Themen gespeichert.{' '}
           <Button
@@ -442,11 +468,11 @@ function NotSetUp({ onStart }: { onStart: () => void }) {
   );
 }
 
-/** Everything a reader can change about their briefing, in one place. */
-function BriefingSettings() {
+/** Everything a reader can change about their dossier, in one place. */
+function DossierSettings() {
   const { user, loading } = useAnonymousAuth();
   const signedIn = !!user && !user.isAnonymous;
-  const { subscription, loaded } = useBriefingSubscription(
+  const { subscription, loaded } = useDossierSubscription(
     signedIn ? user.uid : undefined,
   );
   const [onboarding, setOnboarding] = useState(false);
@@ -458,9 +484,9 @@ function BriefingSettings() {
   if (!signedIn) {
     return (
       <div className="flex flex-col gap-4 pt-8">
-        <h1 className="text-2xl font-bold">Briefing</h1>
+        <h1 className="text-2xl font-bold">Dossier</h1>
         <p className="text-muted-foreground">
-          Melde dich an, um dein Briefing einzurichten oder zu ändern.
+          Melde dich an, um dein Dossier einzurichten oder zu ändern.
         </p>
         <LoginButton
           purpose="briefings"
@@ -472,9 +498,9 @@ function BriefingSettings() {
 
   return (
     <div className="flex flex-col gap-6 pt-8">
-      <h1 className="text-2xl font-bold">Briefing</h1>
+      <h1 className="text-2xl font-bold">Dossier</h1>
       {loaded &&
-        (subscription && isBriefingSubscribed(subscription) ? (
+        (subscription && isDossierSubscribed(subscription) ? (
           <>
             <EmailSection subscription={subscription} />
             <PreferencesForm subscription={subscription} />
@@ -485,11 +511,11 @@ function BriefingSettings() {
 
       <ResponsiveDialog open={onboarding} onOpenChange={setOnboarding}>
         <ResponsiveDialogScrollContent>
-          <BriefingOnboarding onDone={() => setOnboarding(false)} />
+          <DossierOnboarding onDone={() => setOnboarding(false)} />
         </ResponsiveDialogScrollContent>
       </ResponsiveDialog>
     </div>
   );
 }
 
-export default BriefingSettings;
+export default DossierSettings;

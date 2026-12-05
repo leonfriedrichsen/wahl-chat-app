@@ -936,11 +936,11 @@ export function DatenschutzDe() {
           Kontaktmöglichkeiten, vorzugswürdig E-Mail, hierzu nutzen.
         </li>
       </ul>
-      <h2 id="briefing">Briefing nach Sitzungswochen</h2>
+      <h2 id="dossier">Dossier nach Sitzungswochen</h2>
       <p>
-        Angemeldete Nutzer können ein Briefing einrichten. Nach jeder
+        Angemeldete Nutzer können ein Dossier einrichten. Nach jeder
         Sitzungswoche der gewählten Parlamente schicken wir eine kurze E-Mail,
-        die auf das Briefing auf wahl.chat hinweist. Diese E-Mail ist für alle
+        die auf das Dossier auf wahl.chat hinweist. Diese E-Mail ist für alle
         Empfänger eines Parlaments gleich und nennt keine Themen.
       </p>
       <p>
@@ -948,18 +948,29 @@ export function DatenschutzDe() {
         E-Mail-Adresse, die gewählten Parlamente, den Zeitpunkt der Anmeldung
         und der Bestätigung sowie die Version des Einwilligungstextes. Erst
         nachdem Sie den Link in unserer Bestätigungs-E-Mail angeklickt haben,
-        erhalten Sie das Briefing. Mit der Abmeldung löschen wir Ihre
+        erhalten Sie das Dossier. Mit der Abmeldung löschen wir Ihre
         E-Mail-Adresse aus dem Verteiler und Ihre gewählten Themen.
       </p>
       <p>
-        <strong>Themen:</strong> Die Themen, die Sie für Ihr Briefing wählen,
+        <strong>Themen:</strong> Die Themen, die Sie für Ihr Dossier wählen,
         können Rückschlüsse auf Ihre politischen Ansichten zulassen (besondere
         Kategorien personenbezogener Daten, Art. 9 DSGVO). Wir speichern sie nur
         mit Ihrer ausdrücklichen Einwilligung, getrennt von Ihrer E-Mail-Adresse
         und ausschließlich, um Ihnen passende Inhalte auf wahl.chat zu zeigen.
         Sie werden nicht an unseren E-Mail-Dienstleister übermittelt. Sie können
-        die Einwilligung in den Briefing-Einstellungen jederzeit widerrufen;
-        Ihre Themen werden dann gelöscht.
+        die Einwilligung in den Dossier-Einstellungen jederzeit widerrufen; Ihre
+        Themen werden dann gelöscht.
+      </p>
+      <p>
+        <strong>Freitext zu Themen:</strong> Unter den Themen können Sie
+        freiwillig angeben, was Sie außerdem oder stattdessen interessiert. Ohne
+        gewähltes Thema zeigt das Dossier alle Themen. Diesen Text lesen wir, um
+        zu erfahren, welche Themen wir noch nicht abdecken, und um das Dossier
+        weiterzuentwickeln. Er kann ebenfalls Rückschlüsse auf Ihre politischen
+        Ansichten zulassen und wird wie Ihre Themen nur mit Ihrer ausdrücklichen
+        Einwilligung gespeichert, getrennt von Ihrer E-Mail-Adresse, nicht an
+        Dritte übermittelt und mit dem Widerruf oder der Abmeldung gelöscht. Sie
+        können ihn in den Dossier-Einstellungen jederzeit ändern oder leeren.
       </p>
       <p>
         <strong>Versanddienstleister:</strong> Für den Versand nutzen wir Brevo
@@ -975,7 +986,7 @@ export function DatenschutzDe() {
         </li>
         <li>
           <strong>Widerruf:</strong> Abmeldung und Löschung der Themen sind
-          jederzeit in den Briefing-Einstellungen möglich, ohne dass die
+          jederzeit in den Dossier-Einstellungen möglich, ohne dass die
           Rechtmäßigkeit der bis zum Widerruf erfolgten Verarbeitung berührt
           wird.
         </li>

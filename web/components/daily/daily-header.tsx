@@ -1,7 +1,7 @@
 import LoginButton from '@/components/auth/login-button';
 import UserAvatar from '@/components/auth/user-avatar';
-import BriefingSignedInEntry from '@/components/briefing/briefing-signed-in-entry';
 import Logo from '@/components/chat/logo';
+import DossierSignedInEntry from '@/components/dossier/dossier-signed-in-entry';
 import MobileNavbar from '@/components/navbar/mobile-navbar';
 import { Link } from '@/i18n/navigation';
 import { HEADER_ASK_SLOT } from '@/lib/daily/chat-handoff';
@@ -13,9 +13,9 @@ import WeeklySignupButton from './weekly-signup-button';
 /**
  * The site header on the feed's column width, so the logo and the login
  * button line up with the cards: "wahl.chat / News", the product's name next
- * to the brand. "Briefing abonnieren" is the sign-up for the briefing after
+ * to the brand. "Dossier abonnieren" is the sign-up for the dossier after
  * each sitting week; "Anmelden" is a plain sign-in, so nobody has to go
- * through the briefing pitch to reach their account. Stimmt's? sits in the
+ * through the dossier pitch to reach their account. Stimmt's? sits in the
  * menu while the game is switched on (`stimmtsEnabled`, the server's reading
  * of the switch), with the rest (Chat, Anleitung, Spenden, Feedback, theme
  * and language). The menu is shown at every width, since the feed's column
@@ -53,7 +53,7 @@ function DailyHeader({ stimmtsEnabled }: { stimmtsEnabled: boolean }) {
 
         {!IS_EMBEDDED && (
           <nav className="flex items-center gap-1 sm:gap-2">
-            <BriefingSignedInEntry />
+            <DossierSignedInEntry />
             <LoginButton
               purpose="briefings"
               noUserChildren={<WeeklySignupButton />}

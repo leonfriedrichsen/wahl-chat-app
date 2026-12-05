@@ -32,15 +32,20 @@ export type WahlChatUser = {
     region: string;
     joined_at: Date | Timestamp;
   };
-  /** Set by the briefing sign-up before the briefing had an onboarding;
-   * these readers are offered it once. */
+  /** Set by the dossier sign-up before the dossier had an onboarding;
+   * these readers are offered it once. The product was called "briefing"
+   * then, and these two fields keep that name: they are already stored on
+   * the waitlist readers' docs. */
   briefings_waitlist?: boolean;
   briefings_waitlist_at?: Date | Timestamp;
-  briefings_onboarding_dismissed_at?: Date | Timestamp;
-  /** Topics for the briefing, with the explicit Art. 9 consent they were
-   * given under. The address lives elsewhere (`briefing_subscriptions`). */
-  briefing_topics?: string[];
-  briefing_topics_consent?: {
+  dossiers_onboarding_dismissed_at?: Date | Timestamp;
+  /** Topics for the dossier, with the explicit Art. 9 consent they were
+   * given under. The address lives elsewhere (`dossier_subscriptions`). */
+  dossier_topics?: string[];
+  /** Free text: what else the reader would want to read about. Covered by
+   * the same consent as the topics, and deleted with them. */
+  dossier_topics_note?: string;
+  dossier_topics_consent?: {
     at: Date | Timestamp;
     version: string;
   };

@@ -166,3 +166,20 @@ describe("chat_sessions/{id}/messages access is scoped to owner/public", () => {
     );
   });
 });
+
+describe("users/{uid} dossier note stays a short string", () => {
+  it("accepts a note up to the limit and refuses a longer one or a non-string", async () => {
+    const user = testEnv.authenticatedContext("reader1").firestore().doc("users/reader1");
+    await assertSucceeds(
+      user.set({ dossier_topics: ["housing_rent"], dossier_topics_note: "x".repeat(500) })
+    );
+    await assertFails(user.set({ dossier_topics_note: "x".repeat(501) }, { merge: true }));
+    await assertFails(user.set({ dossier_topics_note: ["a list"] }, { merge: true }));
+  });
+
+  it("keeps unrelated user updates working while no note is stored", async () => {
+    const user = testEnv.authenticatedContext("reader2").firestore().doc("users/reader2");
+    await assertSucceeds(user.set({ newsletter_allowed: true }));
+    await assertSucceeds(user.set({ newsletter_allowed: false }, { merge: true }));
+  });
+});

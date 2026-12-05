@@ -1,18 +1,18 @@
 import type { OutgoingMail } from '@/lib/email/brevo';
-import { confirmBriefingMail } from '@/lib/email/templates/confirm-briefing';
+import { confirmDossierMail } from '@/lib/email/templates/confirm-dossier';
 import type { DigestParliamentId } from '@/lib/firebase/firebase.types';
 import { createConfirmToken, hashConfirmToken } from './confirm-token';
 import {
-  type BriefingStatus,
   CONFIRM_TOKEN_TTL_MS,
+  type DossierStatus,
   EMAIL_CONSENT_VERSION,
   RESEND_MIN_GAP_MS,
-  parseBriefingParliaments,
+  parseDossierParliaments,
 } from './subscription';
 
-/** `briefing_subscriptions/{uid}` as the server stores it. */
+/** `dossier_subscriptions/{uid}` as the server stores it. */
 export type StoredSubscription = {
-  status: BriefingStatus;
+  status: DossierStatus;
   email: string | null;
   parliaments: DigestParliamentId[];
   confirm_token_hash: string | null;
@@ -43,7 +43,7 @@ export type Caller = {
   anonymous: boolean;
 };
 
-export type BriefingError =
+export type DossierError =
   | 'unauthenticated'
   | 'invalid'
   | 'too_soon'
@@ -51,9 +51,9 @@ export type BriefingError =
   | 'not_found'
   | 'expired';
 
-export type BriefingResult =
-  | { ok: true; status: BriefingStatus }
-  | { ok: false; error: BriefingError };
+export type DossierResult =
+  | { ok: true; status: DossierStatus }
+  | { ok: false; error: DossierError };
 
 type Deps = {
   store: SubscriptionStore;
@@ -75,12 +75,12 @@ export async function startSubscription(
     sendMail: (mail: OutgoingMail) => Promise<void>;
     siteUrl: string;
   },
-): Promise<BriefingResult> {
+): Promise<DossierResult> {
   const { caller } = input;
   if (!signedIn(caller)) {
     return { ok: false, error: 'unauthenticated' };
   }
-  const parliaments = parseBriefingParliaments(input.parliaments);
+  const parliaments = parseDossierParliaments(input.parliaments);
   if (!parliaments) {
     return { ok: false, error: 'invalid' };
   }
@@ -119,13 +119,13 @@ export async function startSubscription(
   // link that does not work.
   await deps.store.set(caller.uid, pending);
 
-  const confirmUrl = `${deps.siteUrl}/briefing/bestaetigen?token=${token}`;
+  const confirmUrl = `${deps.siteUrl}/dossier/bestaetigen?token=${token}`;
   try {
     await deps.sendMail(
-      confirmBriefingMail(caller.email, confirmUrl, deps.siteUrl),
+      confirmDossierMail(caller.email, confirmUrl, deps.siteUrl),
     );
   } catch (error) {
-    console.error('Could not send the briefing confirm mail', error);
+    console.error('Could not send the dossier confirm mail', error);
     // No mail went out, so nothing may claim one did: a pending doc would
     // read as "link sent" and count as subscribed. The earlier state comes
     // back, and with it any earlier link that is still valid.
@@ -144,7 +144,7 @@ export async function startSubscription(
 export async function confirmSubscription(
   input: { token: unknown },
   deps: Deps,
-): Promise<BriefingResult> {
+): Promise<DossierResult> {
   if (typeof input.token !== 'string' || input.token.length === 0) {
     return { ok: false, error: 'not_found' };
   }
@@ -171,7 +171,7 @@ async function changeConfirmed(
   caller: Caller,
   deps: Deps,
   change: (existing: StoredSubscription) => StoredSubscription | null,
-): Promise<BriefingResult> {
+): Promise<DossierResult> {
   if (!signedIn(caller)) {
     return { ok: false, error: 'unauthenticated' };
   }
@@ -190,8 +190,8 @@ async function changeConfirmed(
 export function updateParliaments(
   input: { caller: Caller; parliaments: unknown },
   deps: Deps,
-): Promise<BriefingResult> {
-  const parliaments = parseBriefingParliaments(input.parliaments);
+): Promise<DossierResult> {
+  const parliaments = parseDossierParliaments(input.parliaments);
   return changeConfirmed(input.caller, deps, (existing) =>
     parliaments ? { ...existing, parliaments } : null,
   );
@@ -202,7 +202,7 @@ export function updateParliaments(
 export function setPaused(
   input: { caller: Caller; paused: boolean },
   deps: Deps,
-): Promise<BriefingResult> {
+): Promise<DossierResult> {
   return changeConfirmed(input.caller, deps, (existing) => {
     if (existing.status !== 'active' && existing.status !== 'paused') {
       return null;
@@ -212,11 +212,11 @@ export function setPaused(
 }
 
 /** Ends the subscription and forgets the address and the topics: without a
- * briefing there is no purpose left to keep either for. */
+ * dossier there is no purpose left to keep either for. */
 export async function unsubscribe(
   input: { caller: Caller },
   deps: Deps & { forgetTopics: (uid: string) => Promise<void> },
-): Promise<BriefingResult> {
+): Promise<DossierResult> {
   const result = await changeConfirmed(input.caller, deps, (existing) => ({
     ...existing,
     status: 'unsubscribed',

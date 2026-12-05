@@ -5,21 +5,39 @@ import {
   ResponsiveDialogDescription,
   ResponsiveDialogTitle,
 } from '@/components/chat/responsive-drawer-dialog';
+import { TopicDot } from '@/components/daily/topic-chip';
 import GithubIcon from '@/components/icons/github-icon';
 import GoogleIcon from '@/components/icons/google-icon';
 import { Button } from '@/components/ui/button';
 import { Link } from '@/i18n/navigation';
-import { MailIcon } from 'lucide-react';
+import { topicKey } from '@/lib/daily/topics';
+import { MailIcon, SparklesIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
+/** The feed's topic dot and filter label. Built from theme tokens rather
+ * than the feed's `TopicMeta`: this renders in a dialog portal, outside the
+ * feed's colour variables. */
+function SampleTopic({ topic }: { topic: string }) {
+  const t = useTranslations('topics');
+  return (
+    <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+      <TopicDot topic={topic} />
+      {t(`${topicKey(topic)}.short`)}
+    </div>
+  );
+}
+
 /**
- * What a briefing looks like: one sitting week, the matters on the reader's
+ * What a dossier looks like: one sitting week, the matters on the reader's
  * topics, each with its result. The example is real (Bundestag, October
- * 2026) but trimmed, and marked as an example. It shows the briefing itself
- * rather than the email: the email only says that a briefing is ready, and
- * names no topic.
+ * 2026) but trimmed, and marked as an example. It shows the dossier itself
+ * rather than the email: the email only says that a dossier is ready, and
+ * names no topic. Topics carry the feed's dot and filter label, so the
+ * example reads like the cards the reader already knows. The "what does
+ * this mean for you" line teases a feature that is not built yet, and says
+ * so.
  */
-function SampleBriefing() {
+function SampleDossier() {
   const t = useTranslations('auth.weekly.sample');
   return (
     <div
@@ -41,17 +59,20 @@ function SampleBriefing() {
         </span>
       </div>
       <ul className="flex flex-col divide-y divide-border text-xs leading-snug">
-        <li className="px-3.5 py-2.5">
-          <div className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
-            {t('topic1')}
-          </div>
+        <li className="flex flex-col gap-0.5 px-3.5 py-2.5">
+          <SampleTopic topic="climate_environment" />
           <div className="font-semibold">{t('decision1')}</div>
           <div className="text-muted-foreground">{t('result1')}</div>
-        </li>
-        <li className="px-3.5 py-2.5 [mask-image:linear-gradient(180deg,#000_40%,transparent)]">
-          <div className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
-            {t('topic2')}
+          <div className="mt-1.5 flex items-center gap-1.5 self-start rounded-full border border-dashed border-border px-2 py-0.5 text-[11px] font-medium">
+            <SparklesIcon className="size-3" />
+            {t('impact')}
+            <span className="rounded-full bg-muted px-1.5 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+              {t('impactSoon')}
+            </span>
           </div>
+        </li>
+        <li className="flex flex-col gap-0.5 px-3.5 py-2.5 [mask-image:linear-gradient(180deg,#000_40%,transparent)]">
+          <SampleTopic topic="foreign_policy_europe" />
           <div className="font-semibold">{t('decision2')}</div>
           <div className="text-muted-foreground">{t('result2')}</div>
         </li>
@@ -61,7 +82,7 @@ function SampleBriefing() {
 }
 
 /**
- * The briefing sign-up: a sample briefing, the pitch, and the ways to sign
+ * The dossier sign-up: a sample dossier, the pitch, and the ways to sign
  * up, Google first. Holds no sign-in logic; the login form passes
  * its own handlers in.
  */
@@ -81,7 +102,7 @@ function WeeklySignup({
   const t = useTranslations('auth.weekly');
   return (
     <div className="flex flex-col gap-4 p-4 md:p-0">
-      <SampleBriefing />
+      <SampleDossier />
       <div className="flex flex-col gap-2">
         <ResponsiveDialogTitle className="text-left text-2xl font-extrabold leading-tight tracking-tight">
           {t('title')}

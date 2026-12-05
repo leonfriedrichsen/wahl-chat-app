@@ -67,7 +67,7 @@ function LoginButton({
     <>
       <ResponsiveDialog open={isOpen} onOpenChange={setIsOpen}>
         {/* Once signed in, the dialog may stay open for a following step
-            (the briefing onboarding). Its trigger is gone by then: the header
+            (the dossier onboarding). Its trigger is gone by then: the header
             already shows what a signed-in reader gets, and keeping it would
             put the same button there twice. */}
         {!hasUser && (

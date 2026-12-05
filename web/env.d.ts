@@ -21,8 +21,8 @@ declare global {
       IS_EMBEDDED: TruthyKinda;
       WAHL_AGENT_BACKEND_URL?: string;
       BREVO_API_KEY?: string;
-      BRIEFING_SENDER_EMAIL?: string;
-      BRIEFING_SENDER_NAME?: string;
+      DOSSIER_SENDER_EMAIL?: string;
+      DOSSIER_SENDER_NAME?: string;
     }
   }
 }

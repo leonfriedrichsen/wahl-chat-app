@@ -1,13 +1,13 @@
 import type { WahlChatUser } from '@/components/anonymous-auth';
 import {
-  type BriefingSubscription,
-  TOPICS_CONSENT_VERSION,
-} from '@/lib/briefing/subscription';
-import {
   EMPTY_OPINION,
   type FeedOpinion,
   toFeedOpinion,
 } from '@/lib/daily/opinions';
+import {
+  type DossierSubscription,
+  TOPICS_CONSENT_VERSION,
+} from '@/lib/dossier/subscription';
 import {
   getCurrentVisitId,
   getOrLoadPageVisitSnapshot,
@@ -603,9 +603,10 @@ export async function getUser(uid: string) {
     // Named even when absent: the auth provider merges this object into the
     // user it holds, so a deleted field would otherwise linger there. Deleted
     // topics must not show up as still selected.
-    briefing_topics: data?.briefing_topics,
-    briefing_topics_consent: data?.briefing_topics_consent,
-    briefings_onboarding_dismissed_at: data?.briefings_onboarding_dismissed_at,
+    dossier_topics: data?.dossier_topics,
+    dossier_topics_note: data?.dossier_topics_note,
+    dossier_topics_consent: data?.dossier_topics_consent,
+    dossiers_onboarding_dismissed_at: data?.dossiers_onboarding_dismissed_at,
     survey_status: data?.survey_status
       ? {
           state: data.survey_status.state,
@@ -632,17 +633,16 @@ export async function userAllowNewsletter(uid: string, allowed: boolean) {
   );
 }
 
-function toBriefingSubscription(
+function toDossierSubscription(
   data: Record<string, unknown> | undefined,
-): BriefingSubscription | null {
+): DossierSubscription | null {
   if (!data) {
     return null;
   }
   return {
-    status: data.status as BriefingSubscription['status'],
+    status: data.status as DossierSubscription['status'],
     email: (data.email as string | undefined) ?? null,
-    parliaments:
-      (data.parliaments as BriefingSubscription['parliaments']) ?? [],
+    parliaments: (data.parliaments as DossierSubscription['parliaments']) ?? [],
     requested_at:
       firestoreTimestampToDate(data.requested_at as Timestamp | null) ?? null,
     confirmed_at:
@@ -650,54 +650,67 @@ function toBriefingSubscription(
   };
 }
 
-export async function getBriefingSubscription(uid: string) {
-  const snapshot = await getDoc(doc(db, 'briefing_subscriptions', uid));
-  return toBriefingSubscription(snapshot.data());
+export async function getDossierSubscription(uid: string) {
+  const snapshot = await getDoc(doc(db, 'dossier_subscriptions', uid));
+  return toDossierSubscription(snapshot.data());
 }
 
-/** The reader's own briefing subscription, as the server wrote it; null when
+/** The reader's own dossier subscription, as the server wrote it; null when
  * there is none or it cannot be read. */
-export function listenToBriefingSubscription(
+export function listenToDossierSubscription(
   uid: string,
-  callback: (subscription: BriefingSubscription | null) => void,
+  callback: (subscription: DossierSubscription | null) => void,
 ) {
   return onSnapshot(
-    doc(db, 'briefing_subscriptions', uid),
-    (snapshot) => callback(toBriefingSubscription(snapshot.data())),
+    doc(db, 'dossier_subscriptions', uid),
+    (snapshot) => callback(toDossierSubscription(snapshot.data())),
     () => callback(null),
   );
 }
 
 /** Topic interests stay on the user's own doc, never next to the address in
- * `briefing_subscriptions`, and are only written together with the explicit
- * consent they need (GDPR Art. 9(2)(a)). */
-export async function saveBriefingTopics(uid: string, topics: string[]) {
+ * `dossier_subscriptions`, and are only written under the explicit consent
+ * they need (GDPR Art. 9(2)(a)). The consent is stamped only when the reader
+ * has just given it: re-stamping on every edit would record agreement to a
+ * newer text they were never shown. */
+export async function saveDossierTopics(
+  uid: string,
+  {
+    topics,
+    note,
+    consentGiven,
+  }: { topics: string[]; note: string | null; consentGiven: boolean },
+) {
   await setDoc(
     doc(db, 'users', uid),
     {
-      briefing_topics: topics,
-      briefing_topics_consent: {
-        at: serverTimestamp(),
-        version: TOPICS_CONSENT_VERSION,
-      },
+      dossier_topics: topics,
+      dossier_topics_note: note ?? deleteField(),
+      ...(consentGiven && {
+        dossier_topics_consent: {
+          at: serverTimestamp(),
+          version: TOPICS_CONSENT_VERSION,
+        },
+      }),
     },
     { merge: true },
   );
 }
 
 /** Withdrawing the consent deletes what it covered. */
-export async function deleteBriefingTopics(uid: string) {
+export async function deleteDossierTopics(uid: string) {
   await updateDoc(doc(db, 'users', uid), {
-    briefing_topics: deleteField(),
-    briefing_topics_consent: deleteField(),
+    dossier_topics: deleteField(),
+    dossier_topics_note: deleteField(),
+    dossier_topics_consent: deleteField(),
   });
 }
 
 /** A waitlist reader who closed the onboarding is not asked again. */
-export async function dismissBriefingOnboarding(uid: string) {
+export async function dismissDossierOnboarding(uid: string) {
   await setDoc(
     doc(db, 'users', uid),
-    { briefings_onboarding_dismissed_at: serverTimestamp() },
+    { dossiers_onboarding_dismissed_at: serverTimestamp() },
     { merge: true },
   );
 }

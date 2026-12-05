@@ -23,7 +23,7 @@ export function buildBrevoRequest(mail: OutgoingMail, sender: MailSender) {
 }
 
 export async function sendMailViaBrevo(mail: OutgoingMail): Promise<void> {
-  const { BREVO_API_KEY, BRIEFING_SENDER_EMAIL, BRIEFING_SENDER_NAME } =
+  const { BREVO_API_KEY, DOSSIER_SENDER_EMAIL, DOSSIER_SENDER_NAME } =
     process.env;
 
   if (!BREVO_API_KEY) {
@@ -38,8 +38,8 @@ export async function sendMailViaBrevo(mail: OutgoingMail): Promise<void> {
     }
     throw new Error('BREVO_API_KEY is not set');
   }
-  if (!BRIEFING_SENDER_EMAIL) {
-    throw new Error('BRIEFING_SENDER_EMAIL is not set');
+  if (!DOSSIER_SENDER_EMAIL) {
+    throw new Error('DOSSIER_SENDER_EMAIL is not set');
   }
 
   const response = await fetch(BREVO_SEND_URL, {
@@ -51,8 +51,8 @@ export async function sendMailViaBrevo(mail: OutgoingMail): Promise<void> {
     },
     body: JSON.stringify(
       buildBrevoRequest(mail, {
-        email: BRIEFING_SENDER_EMAIL,
-        name: BRIEFING_SENDER_NAME || 'wahl.chat',
+        email: DOSSIER_SENDER_EMAIL,
+        name: DOSSIER_SENDER_NAME || 'wahl.chat',
       }),
     ),
   });

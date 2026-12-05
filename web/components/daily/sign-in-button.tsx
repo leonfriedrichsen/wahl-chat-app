@@ -7,7 +7,7 @@ import { FOCUS_RING, MUTED_TEXT } from './card-styles';
 
 /**
  * A plain way in for readers who only want to sign in, next to "Mein
- * Briefing", which is the briefing sign-up. Icon only on phones, where the
+ * Dossier", which is the dossier sign-up. Icon only on phones, where the
  * header is tight. Forwards its props, since the login dialog's trigger
  * renders through it.
  */

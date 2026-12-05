@@ -7,35 +7,34 @@ import {
   ResponsiveDialogTrigger,
 } from '@/components/chat/responsive-drawer-dialog';
 import WeeklySignupButton from '@/components/daily/weekly-signup-button';
-import { isBriefingSubscribed } from '@/lib/briefing/subscription';
-import { dismissBriefingOnboarding } from '@/lib/firebase/firebase';
+import { isDossierSubscribed } from '@/lib/dossier/subscription';
+import { dismissDossierOnboarding } from '@/lib/firebase/firebase';
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
-import BriefingOnboarding from './briefing-onboarding';
-import { useBriefingSubscription } from './use-briefing-subscription';
+import DossierOnboarding from './dossier-onboarding';
+import { useDossierSubscription } from './use-dossier-subscription';
 
 /**
- * "Briefing abonnieren" for a reader who is signed in but has no briefing yet: it
+ * "Dossier abonnieren" for a reader who is signed in but has no dossier yet: it
  * opens the onboarding directly, without the sign-in step. Signed-out readers
  * get the sign-up flow from the login button instead.
  *
  * Readers who joined the waitlist before the onboarding existed are told the
- * briefing is ready, but never interrupted: the button shows its dot, and a
+ * dossier is ready, but never interrupted: the button shows its dot, and a
  * toast offers the onboarding once. Dismissing the toast is remembered.
  */
-function BriefingSignedInEntry() {
+function DossierSignedInEntry() {
   const { user } = useAnonymousAuth();
   const signedIn = !!user && !user.isAnonymous;
-  const { subscription, loaded } = useBriefingSubscription(
+  const { subscription, loaded } = useDossierSubscription(
     signedIn ? user.uid : undefined,
   );
   const [isOpen, setIsOpen] = useState(false);
   const toastShown = useRef(false);
 
-  const offer = signedIn && loaded && !isBriefingSubscribed(subscription);
+  const offer = signedIn && loaded && !isDossierSubscribed(subscription);
   const fromWaitlist =
-    user?.briefings_waitlist === true &&
-    !user.briefings_onboarding_dismissed_at;
+    user?.briefings_waitlist === true && !user.dossiers_onboarding_dismissed_at;
   const uid = user?.uid;
 
   useEffect(() => {
@@ -44,10 +43,10 @@ function BriefingSignedInEntry() {
     }
     toastShown.current = true;
     const remember = () =>
-      dismissBriefingOnboarding(uid).catch((error) =>
-        console.error('Could not record the dismissed briefing toast', error),
+      dismissDossierOnboarding(uid).catch((error) =>
+        console.error('Could not record the dismissed dossier toast', error),
       );
-    toast('Dein Briefing ist startklar.', {
+    toast('Dein Dossier ist startklar.', {
       description: 'Wähl deine Themen, dann bist du dabei.',
       duration: 15_000,
       action: {
@@ -75,10 +74,10 @@ function BriefingSignedInEntry() {
         <WeeklySignupButton highlight={fromWaitlist} />
       </ResponsiveDialogTrigger>
       <ResponsiveDialogScrollContent>
-        <BriefingOnboarding onDone={() => setIsOpen(false)} />
+        <DossierOnboarding onDone={() => setIsOpen(false)} />
       </ResponsiveDialogScrollContent>
     </ResponsiveDialog>
   );
 }
 
-export default BriefingSignedInEntry;
+export default DossierSignedInEntry;

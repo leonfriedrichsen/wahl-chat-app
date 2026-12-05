@@ -9,8 +9,8 @@ import {
   Timestamp,
 } from 'firebase-admin/firestore';
 import {
-  type BriefingResult,
   type Caller,
+  type DossierResult,
   type StoredSubscription,
   type SubscriptionStore,
   confirmSubscription,
@@ -20,7 +20,7 @@ import {
   updateParliaments,
 } from './subscription-service';
 
-const COLLECTION = 'briefing_subscriptions';
+const COLLECTION = 'dossier_subscriptions';
 
 function toDate(value: unknown): Date | null {
   return value instanceof Timestamp ? value.toDate() : null;
@@ -82,15 +82,15 @@ function deps() {
   return { store: firestoreStore, now: new Date() };
 }
 
-const UNAUTHENTICATED: BriefingResult = {
+const UNAUTHENTICATED: DossierResult = {
   ok: false,
   error: 'unauthenticated',
 };
 
-export async function startBriefingSubscription(
+export async function startDossierSubscription(
   idToken: string,
   parliaments: string[],
-): Promise<BriefingResult> {
+): Promise<DossierResult> {
   const caller = await callerFrom(idToken);
   if (!caller) {
     return UNAUTHENTICATED;
@@ -105,16 +105,16 @@ export async function startBriefingSubscription(
   );
 }
 
-export async function confirmBriefingSubscription(
+export async function confirmDossierSubscription(
   token: string,
-): Promise<BriefingResult> {
+): Promise<DossierResult> {
   return confirmSubscription({ token }, deps());
 }
 
-export async function updateBriefingParliaments(
+export async function updateDossierParliaments(
   idToken: string,
   parliaments: string[],
-): Promise<BriefingResult> {
+): Promise<DossierResult> {
   const caller = await callerFrom(idToken);
   if (!caller) {
     return UNAUTHENTICATED;
@@ -122,10 +122,10 @@ export async function updateBriefingParliaments(
   return updateParliaments({ caller, parliaments }, deps());
 }
 
-export async function setBriefingPaused(
+export async function setDossierPaused(
   idToken: string,
   paused: boolean,
-): Promise<BriefingResult> {
+): Promise<DossierResult> {
   const caller = await callerFrom(idToken);
   if (!caller) {
     return UNAUTHENTICATED;
@@ -133,9 +133,9 @@ export async function setBriefingPaused(
   return setPaused({ caller, paused }, deps());
 }
 
-export async function unsubscribeBriefing(
+export async function unsubscribeDossier(
   idToken: string,
-): Promise<BriefingResult> {
+): Promise<DossierResult> {
   const caller = await callerFrom(idToken);
   if (!caller) {
     return UNAUTHENTICATED;
@@ -148,8 +148,9 @@ export async function unsubscribeBriefing(
 async function forgetTopics(uid: string): Promise<void> {
   await getAdminDb().collection('users').doc(uid).set(
     {
-      briefing_topics: FieldValue.delete(),
-      briefing_topics_consent: FieldValue.delete(),
+      dossier_topics: FieldValue.delete(),
+      dossier_topics_note: FieldValue.delete(),
+      dossier_topics_consent: FieldValue.delete(),
     },
     { merge: true },
   );

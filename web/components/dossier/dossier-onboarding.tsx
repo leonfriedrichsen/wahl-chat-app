@@ -8,22 +8,25 @@ import {
 import { Button } from '@/components/ui/button';
 import {
   CHOOSE_PARLIAMENTS,
-  DEFAULT_BRIEFING_PARLIAMENTS,
+  DEFAULT_DOSSIER_PARLIAMENTS,
   LANDTAGE_NOTE,
-} from '@/lib/briefing/subscription';
-import { startBriefingSubscription } from '@/lib/briefing/subscription-actions';
-import { saveBriefingTopics } from '@/lib/firebase/firebase';
+  hasDossierInterest,
+  normalizeDossierNote,
+} from '@/lib/dossier/subscription';
+import { startDossierSubscription } from '@/lib/dossier/subscription-actions';
+import { saveDossierTopics } from '@/lib/firebase/firebase';
 import type { DigestParliamentId } from '@/lib/firebase/firebase.types';
 import { cn } from '@/lib/utils';
 import { ChevronLeftIcon, MailCheckIcon, MailIcon } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
 import { toast } from 'sonner';
-import { toastBriefingError, withIdToken } from './briefing-client';
+import { toastDossierError, withIdToken } from './dossier-client';
 import {
   ParliamentPicker,
   TopicPicker,
   TopicsConsent,
-} from './briefing-pickers';
+  TopicsNote,
+} from './dossier-pickers';
 
 type Step = 'parliaments' | 'topics' | 'email' | 'sent';
 
@@ -103,17 +106,18 @@ function StepLayout({
 }
 
 /**
- * Sets up the briefing for a signed-in reader: which parliaments, which
+ * Sets up the dossier for a signed-in reader: which parliaments, which
  * topics (with their own consent), then the double opt-in for the email.
  * Renders inside a ResponsiveDialog it does not own.
  */
-function BriefingOnboarding({ onDone }: { onDone: () => void }) {
+function DossierOnboarding({ onDone }: { onDone: () => void }) {
   const { user, refreshUser } = useAnonymousAuth();
   const [step, setStep] = useState<Step>(STEPS[0]);
   const [parliaments, setParliaments] = useState<DigestParliamentId[]>(
-    DEFAULT_BRIEFING_PARLIAMENTS,
+    DEFAULT_DOSSIER_PARLIAMENTS,
   );
-  const [topics, setTopics] = useState<string[]>(user?.briefing_topics ?? []);
+  const [topics, setTopics] = useState<string[]>(user?.dossier_topics ?? []);
+  const [note, setNote] = useState(user?.dossier_topics_note ?? '');
   const [topicsConsent, setTopicsConsent] = useState(false);
   const [busy, setBusy] = useState(false);
 
@@ -125,11 +129,15 @@ function BriefingOnboarding({ onDone }: { onDone: () => void }) {
     }
     setBusy(true);
     try {
-      await saveBriefingTopics(uid, topics);
+      await saveDossierTopics(uid, {
+        topics,
+        note: normalizeDossierNote(note),
+        consentGiven: true,
+      });
       await refreshUser();
       setStep('email');
     } catch (error) {
-      console.error('Could not save briefing topics', error);
+      console.error('Could not save dossier topics', error);
       toast.error('Deine Themen konnten nicht gespeichert werden.');
     } finally {
       setBusy(false);
@@ -139,11 +147,11 @@ function BriefingOnboarding({ onDone }: { onDone: () => void }) {
   const sendConfirmMail = async () => {
     setBusy(true);
     const result = await withIdToken((idToken) =>
-      startBriefingSubscription(idToken, parliaments),
+      startDossierSubscription(idToken, parliaments),
     );
     setBusy(false);
     if (!result.ok) {
-      toastBriefingError(result);
+      toastDossierError(result);
       return;
     }
     if (result.status === 'pending') {
@@ -161,7 +169,7 @@ function BriefingOnboarding({ onDone }: { onDone: () => void }) {
       <StepLayout
         step={step}
         title="Welche Parlamente?"
-        description="Nach jeder Sitzungswoche bekommst du eine kurze E-Mail. Dein Briefing liegt dann auf wahl.chat bereit."
+        description="Nach jeder Sitzungswoche bekommst du eine kurze E-Mail. Dein Dossier liegt dann auf wahl.chat bereit."
         primary={
           <Button
             type="button"
@@ -185,15 +193,17 @@ function BriefingOnboarding({ onDone }: { onDone: () => void }) {
         title="Welche Themen interessieren dich?"
         description={
           CHOOSE_PARLIAMENTS
-            ? 'Dein Briefing zeigt Debatten und Abstimmungen zu diesen Themen. Du kannst sie jederzeit ändern.'
-            : `Nach jeder Sitzungswoche des Bundestags zeigt dir dein Briefing die Debatten und Abstimmungen zu diesen Themen. ${LANDTAGE_NOTE}`
+            ? 'Wähle Themen, beschreib in eigenen Worten, was dich interessiert, oder beides. Du kannst es jederzeit ändern.'
+            : `Nach jeder Sitzungswoche des Bundestags zeigt dir dein Dossier die Debatten und Abstimmungen zu deinen Themen. Wähle welche, beschreib in eigenen Worten, was dich interessiert, oder beides. ${LANDTAGE_NOTE}`
         }
         onBack={CHOOSE_PARLIAMENTS ? () => setStep('parliaments') : undefined}
         primary={
           <Button
             type="button"
             className={primaryClass}
-            disabled={busy || topics.length === 0 || !topicsConsent}
+            disabled={
+              busy || !hasDossierInterest(topics, note) || !topicsConsent
+            }
             onClick={saveTopics}
           >
             Weiter
@@ -202,6 +212,12 @@ function BriefingOnboarding({ onDone }: { onDone: () => void }) {
       >
         <div className="flex flex-col gap-4">
           <TopicPicker value={topics} onChange={setTopics} disabled={busy} />
+          <TopicsNote
+            value={note}
+            onChange={setNote}
+            topicsChosen={topics.length > 0}
+            disabled={busy}
+          />
           <TopicsConsent
             checked={topicsConsent}
             onChange={setTopicsConsent}
@@ -217,7 +233,7 @@ function BriefingOnboarding({ onDone }: { onDone: () => void }) {
       <StepLayout
         step={step}
         title="E-Mail bestätigen"
-        description="Wir schicken dir einen Link. Erst wenn du darauf klickst, bekommst du das Briefing."
+        description="Wir schicken dir einen Link. Erst wenn du darauf klickst, bekommst du das Dossier."
         onBack={() => setStep('topics')}
         primary={
           <Button
@@ -265,7 +281,7 @@ function BriefingOnboarding({ onDone }: { onDone: () => void }) {
           <span className="break-all font-semibold text-foreground">
             {user?.email}
           </span>{' '}
-          geschickt. Klick darauf, um dein Briefing zu starten. Der Link ist 48
+          geschickt. Klick darauf, um dein Dossier zu starten. Der Link ist 48
           Stunden gültig.
         </ResponsiveDialogDescription>
       </div>
@@ -287,4 +303,4 @@ function BriefingOnboarding({ onDone }: { onDone: () => void }) {
   );
 }
 
-export default BriefingOnboarding;
+export default DossierOnboarding;

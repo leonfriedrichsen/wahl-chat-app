@@ -11,7 +11,7 @@ import { forwardRef, useEffect, useState } from 'react';
 import { FOCUS_RING } from './card-styles';
 
 /**
- * "Briefing abonnieren": asks readers to set up the briefing after each sitting
+ * "Dossier abonnieren": asks readers to set up the dossier after each sitting
  * week. A pulsing red dot marks it as new until this browser opens it once;
  * `highlight` shows the dot regardless, for readers we have news for. Forwards
  * its props, since the dialogs' triggers render through it.
@@ -47,7 +47,7 @@ const WeeklySignupButton = forwardRef<
       )}
     >
       <MailIcon className="size-4" aria-hidden />
-      {/* Phones show "Briefing" alone; screen readers always hear the
+      {/* Phones show "Dossier" alone; screen readers always hear the
           whole action. */}
       <span>
         {t('button')}

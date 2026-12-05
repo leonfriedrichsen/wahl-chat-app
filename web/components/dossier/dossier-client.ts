@@ -1,14 +1,14 @@
 'use client';
 
-import type { BriefingResult } from '@/lib/briefing/subscription-service';
+import type { DossierResult } from '@/lib/dossier/subscription-service';
 import { getAuth } from 'firebase/auth';
 import { toast } from 'sonner';
 
-/** Runs a briefing server action with the reader's ID token. The server takes
+/** Runs a dossier server action with the reader's ID token. The server takes
  * identity and address from the token alone. */
 export async function withIdToken(
-  action: (idToken: string) => Promise<BriefingResult>,
-): Promise<BriefingResult> {
+  action: (idToken: string) => Promise<DossierResult>,
+): Promise<DossierResult> {
   const idToken = await getAuth().currentUser?.getIdToken();
   if (!idToken) {
     return { ok: false, error: 'unauthenticated' };
@@ -16,13 +16,13 @@ export async function withIdToken(
   try {
     return await action(idToken);
   } catch (error) {
-    console.error('Briefing action failed', error);
+    console.error('Dossier action failed', error);
     return { ok: false, error: 'send_failed' };
   }
 }
 
 const ERROR_MESSAGES: Record<
-  Exclude<BriefingResult, { ok: true }>['error'],
+  Exclude<DossierResult, { ok: true }>['error'],
   string
 > = {
   unauthenticated: 'Bitte melde dich zuerst an.',
@@ -35,12 +35,12 @@ const ERROR_MESSAGES: Record<
   expired: 'Dieser Link ist abgelaufen.',
 };
 
-export function toastBriefingError(result: BriefingResult): void {
+export function toastDossierError(result: DossierResult): void {
   if (!result.ok) {
     toast.error(ERROR_MESSAGES[result.error]);
   }
 }
 
-export function briefingErrorMessage(result: BriefingResult): string | null {
+export function dossierErrorMessage(result: DossierResult): string | null {
   return result.ok ? null : ERROR_MESSAGES[result.error];
 }

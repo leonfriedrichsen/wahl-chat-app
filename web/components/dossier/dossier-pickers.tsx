@@ -4,22 +4,31 @@ import { TopicDot } from '@/components/daily/topic-chip';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Textarea } from '@/components/ui/textarea';
 import { Link } from '@/i18n/navigation';
+import type { FeedKind } from '@/lib/daily/filter';
 import { topicKey } from '@/lib/daily/topics';
 import {
+  DOSSIER_KINDS,
   DOSSIER_PARLIAMENTS,
   DOSSIER_TOPICS_NOTE_MAX,
   DOSSIER_TOPIC_KEYS,
 } from '@/lib/dossier/subscription';
 import type { DigestParliamentId } from '@/lib/firebase/firebase.types';
 import { cn } from '@/lib/utils';
-import { CheckIcon } from 'lucide-react';
+import {
+  CheckIcon,
+  type LucideIcon,
+  MessageCircleIcon,
+  VoteIcon,
+} from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { useId } from 'react';
+import { type ReactNode, useId } from 'react';
 
+// The feed filter's pill, drawn with the app's tokens: the dossier pages do
+// not carry the feed's theme variables.
 const CHIP =
-  'inline-flex min-h-10 items-center gap-1.5 rounded-full border px-3.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50';
-const CHIP_ON = 'border-foreground bg-foreground text-background';
-const CHIP_OFF = 'border-border bg-background hover:bg-muted';
+  'inline-flex min-h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-full px-4 text-[15px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50';
+const CHIP_ON = 'bg-foreground text-background';
+const CHIP_OFF = 'bg-muted hover:bg-border';
 
 function toggle<T>(list: T[], value: T): T[] {
   return list.includes(value)
@@ -27,8 +36,30 @@ function toggle<T>(list: T[], value: T): T[] {
     : [...list, value];
 }
 
-/** Each topic as the feed's filter shows it, colour dot and one-word label,
- * so a chosen topic reads the same here as on the cards it selects. */
+/** A labelled row of chips, like a section of the feed's filter panel. */
+export function PickerGroup({
+  label,
+  children,
+}: {
+  label: string;
+  children: ReactNode;
+}) {
+  const id = useId();
+  return (
+    <div className="flex flex-col gap-2.5">
+      <span id={id} className="text-[13px] font-semibold text-muted-foreground">
+        {label}
+      </span>
+      <div role="group" aria-labelledby={id} className="flex flex-wrap gap-1.5">
+        {children}
+      </div>
+    </div>
+  );
+}
+
+/** The topics as the feed's filter shows them: "Alle Themen" first, then
+ * each topic with its colour dot and one-word label, so a chosen topic reads
+ * the same here as on the cards it selects. No topic means all of them. */
 export function TopicPicker({
   value,
   onChange,
@@ -39,8 +70,20 @@ export function TopicPicker({
   disabled?: boolean;
 }) {
   const t = useTranslations('topics');
+  const tFeed = useTranslations('feed');
+  const all = value.length === 0;
   return (
-    <div className="flex flex-wrap gap-2">
+    <PickerGroup label={tFeed('topics')}>
+      <button
+        type="button"
+        aria-pressed={all}
+        disabled={disabled}
+        onClick={() => onChange([])}
+        className={cn(CHIP, all ? CHIP_ON : CHIP_OFF)}
+      >
+        {tFeed('allTopics')}
+        {all && <CheckIcon className="size-3.5" aria-hidden />}
+      </button>
       {DOSSIER_TOPIC_KEYS.map((topic) => {
         const active = value.includes(topic);
         return (
@@ -57,28 +100,73 @@ export function TopicPicker({
           </button>
         );
       })}
-    </div>
+    </PickerGroup>
   );
 }
 
-/** What else the reader would want to read about, beside the chips or
- * instead of them. It tells us which topics the chips are missing; it does
- * not change what the dossier shows. */
+const KIND_ICONS: Record<FeedKind, LucideIcon> = {
+  debate: MessageCircleIcon,
+  vote: VoteIcon,
+};
+
+/** Debates, votes or both, as in the feed's filter. The last one cannot be
+ * switched off, or the dossier would be empty by choice. */
+export function KindPicker({
+  value,
+  onChange,
+  disabled,
+}: {
+  value: FeedKind[];
+  onChange: (kinds: FeedKind[]) => void;
+  disabled?: boolean;
+}) {
+  const t = useTranslations('feed');
+  return (
+    <PickerGroup label={t('contents')}>
+      {DOSSIER_KINDS.map((kind) => {
+        const Icon = KIND_ICONS[kind];
+        const active = value.includes(kind);
+        const last = active && value.length === 1;
+        return (
+          <button
+            key={kind}
+            type="button"
+            aria-pressed={active}
+            disabled={disabled}
+            onClick={() => {
+              if (!last) {
+                onChange(
+                  DOSSIER_KINDS.filter(
+                    (k) => (k === kind) !== value.includes(k),
+                  ),
+                );
+              }
+            }}
+            className={cn(CHIP, active ? CHIP_ON : CHIP_OFF)}
+          >
+            <Icon className="size-4" aria-hidden />
+            {t(`kinds.${kind}`)}
+            {active && <CheckIcon className="size-3.5" aria-hidden />}
+          </button>
+        );
+      })}
+    </PickerGroup>
+  );
+}
+
+/** What else the reader would want to read about, beside the chips. It
+ * tells us which topics the chips are missing; it does not change what the
+ * dossier shows. */
 export function TopicsNote({
   value,
   onChange,
-  topicsChosen,
   disabled,
 }: {
   value: string;
   onChange: (note: string) => void;
-  /** Without a topic the dossier covers them all; the reader is told so
-   * while they rely on the note alone. */
-  topicsChosen: boolean;
   disabled?: boolean;
 }) {
   const id = useId();
-  const noteOnly = !topicsChosen && value.trim().length > 0;
   return (
     <div className="flex flex-col gap-1.5">
       <label htmlFor={id} className="text-sm font-medium">
@@ -95,9 +183,7 @@ export function TopicsNote({
         className="min-h-[64px] resize-none"
       />
       <p className="text-xs text-muted-foreground">
-        {noteOnly
-          ? 'Ohne gewähltes Thema zeigt dir dein Dossier vorerst alle Debatten und Abstimmungen. Deinen Text lesen wir, um zu sehen, welche Themen wir noch nicht abdecken.'
-          : 'Hilft uns zu sehen, welche Themen wir noch nicht abdecken.'}
+        Freiwillig. Hilft uns zu sehen, welche Themen wir noch nicht abdecken.
       </p>
     </div>
   );

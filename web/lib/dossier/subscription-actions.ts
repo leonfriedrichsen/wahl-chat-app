@@ -144,13 +144,15 @@ export async function unsubscribeDossier(
 }
 
 /** Topics live on the user's own doc; `set` with merge also works for a user
- * who never stored any. */
+ * who never stored any. The chosen kinds go too: without a dossier they
+ * serve nothing. */
 async function forgetTopics(uid: string): Promise<void> {
   await getAdminDb().collection('users').doc(uid).set(
     {
       dossier_topics: FieldValue.delete(),
       dossier_topics_note: FieldValue.delete(),
       dossier_topics_consent: FieldValue.delete(),
+      dossier_kinds: FieldValue.delete(),
     },
     { merge: true },
   );

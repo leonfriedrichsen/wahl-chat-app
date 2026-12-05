@@ -6,12 +6,14 @@ import {
   ResponsiveDialogTitle,
 } from '@/components/chat/responsive-drawer-dialog';
 import { Button } from '@/components/ui/button';
+import type { FeedKind } from '@/lib/daily/filter';
 import {
   CHOOSE_PARLIAMENTS,
   DEFAULT_DOSSIER_PARLIAMENTS,
   LANDTAGE_NOTE,
-  hasDossierInterest,
+  needsTopicsConsent,
   normalizeDossierNote,
+  parseDossierKinds,
 } from '@/lib/dossier/subscription';
 import { startDossierSubscription } from '@/lib/dossier/subscription-actions';
 import { saveDossierTopics } from '@/lib/firebase/firebase';
@@ -22,6 +24,7 @@ import { type ReactNode, useState } from 'react';
 import { toast } from 'sonner';
 import { toastDossierError, withIdToken } from './dossier-client';
 import {
+  KindPicker,
   ParliamentPicker,
   TopicPicker,
   TopicsConsent,
@@ -118,8 +121,12 @@ function DossierOnboarding({ onDone }: { onDone: () => void }) {
   );
   const [topics, setTopics] = useState<string[]>(user?.dossier_topics ?? []);
   const [note, setNote] = useState(user?.dossier_topics_note ?? '');
+  const [kinds, setKinds] = useState<FeedKind[]>(() =>
+    parseDossierKinds(user?.dossier_kinds),
+  );
   const [topicsConsent, setTopicsConsent] = useState(false);
   const [busy, setBusy] = useState(false);
+  const consentNeeded = needsTopicsConsent(topics, note);
 
   const uid = user?.uid;
 
@@ -132,7 +139,8 @@ function DossierOnboarding({ onDone }: { onDone: () => void }) {
       await saveDossierTopics(uid, {
         topics,
         note: normalizeDossierNote(note),
-        consentGiven: true,
+        kinds,
+        consentGiven: consentNeeded,
       });
       await refreshUser();
       setStep('email');
@@ -193,36 +201,32 @@ function DossierOnboarding({ onDone }: { onDone: () => void }) {
         title="Welche Themen interessieren dich?"
         description={
           CHOOSE_PARLIAMENTS
-            ? 'Wähle Themen, beschreib in eigenen Worten, was dich interessiert, oder beides. Du kannst es jederzeit ändern.'
-            : `Nach jeder Sitzungswoche des Bundestags zeigt dir dein Dossier die Debatten und Abstimmungen zu deinen Themen. Wähle welche, beschreib in eigenen Worten, was dich interessiert, oder beides. ${LANDTAGE_NOTE}`
+            ? 'Wähle deine Themen oder bleib bei allen. Du kannst es jederzeit ändern.'
+            : `Nach jeder Sitzungswoche des Bundestags zeigt dir dein Dossier die Debatten und Abstimmungen zu deinen Themen. Wähle welche oder bleib bei allen. ${LANDTAGE_NOTE}`
         }
         onBack={CHOOSE_PARLIAMENTS ? () => setStep('parliaments') : undefined}
         primary={
           <Button
             type="button"
             className={primaryClass}
-            disabled={
-              busy || !hasDossierInterest(topics, note) || !topicsConsent
-            }
+            disabled={busy || (consentNeeded && !topicsConsent)}
             onClick={saveTopics}
           >
             Weiter
           </Button>
         }
       >
-        <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-5">
           <TopicPicker value={topics} onChange={setTopics} disabled={busy} />
-          <TopicsNote
-            value={note}
-            onChange={setNote}
-            topicsChosen={topics.length > 0}
-            disabled={busy}
-          />
-          <TopicsConsent
-            checked={topicsConsent}
-            onChange={setTopicsConsent}
-            disabled={busy}
-          />
+          <KindPicker value={kinds} onChange={setKinds} disabled={busy} />
+          <TopicsNote value={note} onChange={setNote} disabled={busy} />
+          {consentNeeded && (
+            <TopicsConsent
+              checked={topicsConsent}
+              onChange={setTopicsConsent}
+              disabled={busy}
+            />
+          )}
         </div>
       </StepLayout>
     );

@@ -1,4 +1,5 @@
 import type { WahlChatUser } from '@/components/anonymous-auth';
+import type { FeedKind } from '@/lib/daily/filter';
 import {
   EMPTY_OPINION,
   type FeedOpinion,
@@ -605,6 +606,7 @@ export async function getUser(uid: string) {
     // topics must not show up as still selected.
     dossier_topics: data?.dossier_topics,
     dossier_topics_note: data?.dossier_topics_note,
+    dossier_kinds: data?.dossier_kinds,
     dossier_topics_consent: data?.dossier_topics_consent,
     dossiers_onboarding_dismissed_at: data?.dossiers_onboarding_dismissed_at,
     survey_status: data?.survey_status
@@ -678,13 +680,20 @@ export async function saveDossierTopics(
   {
     topics,
     note,
+    kinds,
     consentGiven,
-  }: { topics: string[]; note: string | null; consentGiven: boolean },
+  }: {
+    topics: string[];
+    note: string | null;
+    kinds: FeedKind[];
+    consentGiven: boolean;
+  },
 ) {
   await setDoc(
     doc(db, 'users', uid),
     {
       dossier_topics: topics,
+      dossier_kinds: kinds,
       dossier_topics_note: note ?? deleteField(),
       ...(consentGiven && {
         dossier_topics_consent: {

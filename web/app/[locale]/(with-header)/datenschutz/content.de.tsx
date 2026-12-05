@@ -959,18 +959,25 @@ export function DatenschutzDe() {
         und ausschließlich, um Ihnen passende Inhalte auf wahl.chat zu zeigen.
         Sie werden nicht an unseren E-Mail-Dienstleister übermittelt. Sie können
         die Einwilligung in den Dossier-Einstellungen jederzeit widerrufen; Ihre
-        Themen werden dann gelöscht.
+        Themen werden dann gelöscht. Wählen Sie „Alle Themen“, speichern wir
+        keine Themen.
+      </p>
+      <p>
+        <strong>Inhalte:</strong> Ob Ihr Dossier Debatten, Abstimmungen oder
+        beides zeigt, speichern wir bei Ihrem Konto. Diese Auswahl lässt keine
+        Rückschlüsse auf politische Ansichten zu und braucht daher keine
+        gesonderte Einwilligung. Mit der Abmeldung wird sie gelöscht.
       </p>
       <p>
         <strong>Freitext zu Themen:</strong> Unter den Themen können Sie
-        freiwillig angeben, was Sie außerdem oder stattdessen interessiert. Ohne
-        gewähltes Thema zeigt das Dossier alle Themen. Diesen Text lesen wir, um
-        zu erfahren, welche Themen wir noch nicht abdecken, und um das Dossier
-        weiterzuentwickeln. Er kann ebenfalls Rückschlüsse auf Ihre politischen
-        Ansichten zulassen und wird wie Ihre Themen nur mit Ihrer ausdrücklichen
-        Einwilligung gespeichert, getrennt von Ihrer E-Mail-Adresse, nicht an
-        Dritte übermittelt und mit dem Widerruf oder der Abmeldung gelöscht. Sie
-        können ihn in den Dossier-Einstellungen jederzeit ändern oder leeren.
+        freiwillig angeben, was Sie außerdem interessiert. Diesen Text lesen
+        wir, um zu erfahren, welche Themen wir noch nicht abdecken, und um das
+        Dossier weiterzuentwickeln. Er kann ebenfalls Rückschlüsse auf Ihre
+        politischen Ansichten zulassen und wird wie Ihre Themen nur mit Ihrer
+        ausdrücklichen Einwilligung gespeichert, getrennt von Ihrer
+        E-Mail-Adresse, nicht an Dritte übermittelt und mit dem Widerruf oder
+        der Abmeldung gelöscht. Sie können ihn in den Dossier-Einstellungen
+        jederzeit ändern oder leeren.
       </p>
       <p>
         <strong>Versanddienstleister:</strong> Für den Versand nutzen wir Brevo

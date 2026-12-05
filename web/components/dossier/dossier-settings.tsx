@@ -18,14 +18,15 @@ import {
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
+import type { FeedKind } from '@/lib/daily/filter';
 import {
   CHOOSE_PARLIAMENTS,
   type DossierSubscription,
   LANDTAGE_NOTE,
   consentCoversNote,
-  hasDossierInterest,
   isDossierSubscribed,
   normalizeDossierNote,
+  parseDossierKinds,
 } from '@/lib/dossier/subscription';
 import {
   setDossierPaused,
@@ -43,6 +44,7 @@ import { toast } from 'sonner';
 import { toastDossierError, withIdToken } from './dossier-client';
 import DossierOnboarding from './dossier-onboarding';
 import {
+  KindPicker,
   ParliamentPicker,
   TopicPicker,
   TopicsConsent,
@@ -234,6 +236,7 @@ function PreferencesForm({
   const savedParliaments = subscription.parliaments;
   const savedTopics = user?.dossier_topics ?? [];
   const savedNote = user?.dossier_topics_note ?? null;
+  const savedKinds = parseDossierKinds(user?.dossier_kinds);
   const hasConsent = !!user?.dossier_topics_consent;
 
   // Null while unedited, so the pickers follow the stored values.
@@ -242,6 +245,7 @@ function PreferencesForm({
   >(null);
   const [topicsDraft, setTopicsDraft] = useState<string[] | null>(null);
   const [noteDraft, setNoteDraft] = useState<string | null>(null);
+  const [kindsDraft, setKindsDraft] = useState<FeedKind[] | null>(null);
   const [consent, setConsent] = useState(false);
   const [busy, setBusy] = useState(false);
 
@@ -252,26 +256,27 @@ function PreferencesForm({
   const note = noteDraft ?? savedNote ?? '';
   const normalizedNote = normalizeDossierNote(note);
   const noteChanged = normalizedNote !== savedNote;
-  const dirty = parliamentsChanged || topicsChanged || noteChanged;
+  const kinds = kindsDraft ?? savedKinds;
+  const kindsChanged = !sameSet(kinds, savedKinds);
+  const dirty =
+    parliamentsChanged || topicsChanged || noteChanged || kindsChanged;
   // Topics are stored only under a consent; it is asked again whenever none
-  // is stored (after it was withdrawn). A note needs a consent whose text
-  // named it; clearing one needs no consent at all.
+  // is stored (after it was withdrawn). Going back to all topics, like a
+  // note, needs none. A note needs a consent whose text named it; clearing
+  // one needs no consent at all.
   const needsConsent =
-    (topicsChanged && !hasConsent) ||
+    (topicsChanged && topics.length > 0 && !hasConsent) ||
     (noteChanged &&
       normalizedNote !== null &&
       !consentCoversNote(user?.dossier_topics_consent));
   const canSave =
-    dirty &&
-    !busy &&
-    parliaments.length > 0 &&
-    hasDossierInterest(topics, note) &&
-    (!needsConsent || consent);
+    dirty && !busy && parliaments.length > 0 && (!needsConsent || consent);
 
   const reset = () => {
     setParliamentsDraft(null);
     setTopicsDraft(null);
     setNoteDraft(null);
+    setKindsDraft(null);
     setConsent(false);
   };
 
@@ -290,10 +295,11 @@ function PreferencesForm({
           return;
         }
       }
-      if (topicsChanged || noteChanged) {
+      if (topicsChanged || noteChanged || kindsChanged) {
         await saveDossierTopics(user.uid, {
           topics,
           note: normalizedNote,
+          kinds,
           consentGiven: needsConsent && consent,
         });
         await refreshUser();
@@ -348,11 +354,10 @@ function PreferencesForm({
       </Section>
 
       <Section
-        title="Themen"
+        title="Was dein Dossier zeigt"
         description={
           <>
-            Dein Dossier zeigt Debatten und Abstimmungen zu diesen Themen. Sie
-            bleiben bei wahl.chat und stehen nie in einer E-Mail.
+            Deine Themen bleiben bei wahl.chat und stehen nie in einer E-Mail.
             {hasConsent && (
               <>
                 {' '}
@@ -372,23 +377,9 @@ function PreferencesForm({
           </>
         }
       >
-        {/* Deleting the topics leaves the subscription running, so the
-            reader is told the emails continue and what to do about it. */}
-        {!hasDossierInterest(savedTopics, savedNote) && (
-          <p className="rounded-lg border border-border p-3 text-sm">
-            Du hast keine Themen gespeichert, die E-Mails nach Sitzungswochen
-            bekommst du aber weiter. Wähle neue Themen, beschreib, was dich
-            interessiert, oder melde dich oben ab, wenn du keine E-Mails mehr
-            möchtest.
-          </p>
-        )}
         <TopicPicker value={topics} onChange={setTopicsDraft} disabled={busy} />
-        <TopicsNote
-          value={note}
-          onChange={setNoteDraft}
-          topicsChosen={topics.length > 0}
-          disabled={busy}
-        />
+        <KindPicker value={kinds} onChange={setKindsDraft} disabled={busy} />
+        <TopicsNote value={note} onChange={setNoteDraft} disabled={busy} />
         {needsConsent && (
           <TopicsConsent
             checked={consent}

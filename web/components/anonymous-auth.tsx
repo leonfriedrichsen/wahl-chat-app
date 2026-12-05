@@ -45,6 +45,9 @@ export type WahlChatUser = {
   /** Free text: what else the reader would want to read about. Covered by
    * the same consent as the topics, and deleted with them. */
   dossier_topics_note?: string;
+  /** Debates, votes or both. Not under the topics consent, so withdrawing
+   * it leaves them. Read through `parseDossierKinds`. */
+  dossier_kinds?: string[];
   dossier_topics_consent?: {
     at: Date | Timestamp;
     version: string;

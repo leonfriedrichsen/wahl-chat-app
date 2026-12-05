@@ -1,3 +1,4 @@
+import { FEED_KINDS, type FeedKind } from '@/lib/daily/filter';
 import { DAILY_TOPIC_KEYS } from '@/lib/daily/topics';
 import type { DigestParliamentId } from '@/lib/firebase/firebase.types';
 
@@ -95,16 +96,25 @@ export function normalizeDossierNote(value: string): string | null {
   return trimmed.length > 0 ? trimmed : null;
 }
 
-/** Whether the reader has said what interests them: topics, the note, or
- * both. Either alone is enough. The list is ours, and a reader whose subject
- * is not on it should not have to tick something else to get through; that
- * would also spoil what the note is meant to teach us. With no topic chosen
- * the dossier covers every topic, as the feed does with no filter. */
-export function hasDossierInterest(
+/** Whether saving this choice needs the topics consent: chosen topics and
+ * the note can hint at a political opinion. "Alle Themen" without a note
+ * says nothing about the reader, so it is stored without one. */
+export function needsTopicsConsent(
   topics: readonly string[],
   note: string | null,
 ): boolean {
   return topics.length > 0 || normalizeDossierNote(note ?? '') !== null;
+}
+
+/** Debates, votes or both, as in the feed's filter. Not covered by the
+ * topics consent: which kind of item someone reads says nothing about what
+ * they think. */
+export const DOSSIER_KINDS = FEED_KINDS;
+
+/** At least one kind; a stored value that is missing or broken falls back
+ * to both, the default, rather than an empty dossier. */
+export function parseDossierKinds(value: unknown): FeedKind[] {
+  return parseSelection(value, DOSSIER_KINDS) ?? [...DOSSIER_KINDS];
 }
 
 /** Whether a stored topics consent covers the note: consents given before

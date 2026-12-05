@@ -2,9 +2,10 @@ import { describe, expect, it } from 'bun:test';
 import {
   DOSSIER_TOPICS_NOTE_MAX,
   consentCoversNote,
-  hasDossierInterest,
   isDossierSubscribed,
+  needsTopicsConsent,
   normalizeDossierNote,
+  parseDossierKinds,
   parseDossierParliaments,
   parseDossierTopics,
 } from './subscription';
@@ -57,11 +58,17 @@ describe('dossier selections', () => {
     expect(consentCoversNote(undefined)).toBe(false);
   });
 
-  it('takes topics, a note, or both, but not neither', () => {
-    expect(hasDossierInterest(['housing_rent'], null)).toBe(true);
-    expect(hasDossierInterest([], 'Bahnstrecken im Osten')).toBe(true);
-    expect(hasDossierInterest(['housing_rent'], 'Mietpreisbremse')).toBe(true);
-    expect(hasDossierInterest([], '   ')).toBe(false);
-    expect(hasDossierInterest([], null)).toBe(false);
+  it('asks for the topics consent only for topics or a note', () => {
+    expect(needsTopicsConsent(['housing_rent'], null)).toBe(true);
+    expect(needsTopicsConsent([], 'Bahnstrecken im Osten')).toBe(true);
+    expect(needsTopicsConsent([], '   ')).toBe(false);
+    expect(needsTopicsConsent([], null)).toBe(false);
+  });
+
+  it('reads kinds, falling back to both for anything broken', () => {
+    expect(parseDossierKinds(['vote'])).toEqual(['vote']);
+    expect(parseDossierKinds(undefined)).toEqual(['debate', 'vote']);
+    expect(parseDossierKinds([])).toEqual(['debate', 'vote']);
+    expect(parseDossierKinds(['speech'])).toEqual(['debate', 'vote']);
   });
 });

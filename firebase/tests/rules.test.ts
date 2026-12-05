@@ -167,19 +167,47 @@ describe("chat_sessions/{id}/messages access is scoped to owner/public", () => {
   });
 });
 
-describe("users/{uid} dossier note stays a short string", () => {
-  it("accepts a note up to the limit and refuses a longer one or a non-string", async () => {
-    const user = testEnv.authenticatedContext("reader1").firestore().doc("users/reader1");
-    await assertSucceeds(
-      user.set({ dossier_topics: ["housing_rent"], dossier_topics_note: "x".repeat(500) })
-    );
-    await assertFails(user.set({ dossier_topics_note: "x".repeat(501) }, { merge: true }));
-    await assertFails(user.set({ dossier_topics_note: ["a list"] }, { merge: true }));
+describe("users/{uid} dossier fields are written by the server only", () => {
+  // Unique per run: a long-running local emulator keeps docs between runs.
+  const run = Date.now().toString(36);
+  const DOSSIER_FIELDS = {
+    dossier_topics: ["housing_rent"],
+    dossier_topics_note: "Raumfahrt",
+    dossier_kinds: ["debate"],
+    dossier_topics_consent: { version: "2026-12-05", at: new Date() },
+  };
+
+  it("refuses a client creating or updating any dossier field", async () => {
+    const user = testEnv.authenticatedContext(`reader1-${run}`).firestore().doc(`users/reader1-${run}`);
+    for (const [field, value] of Object.entries(DOSSIER_FIELDS)) {
+      await assertFails(user.set({ [field]: value }));
+    }
+    await assertSucceeds(user.set({ newsletter_allowed: true }));
+    for (const [field, value] of Object.entries(DOSSIER_FIELDS)) {
+      await assertFails(user.set({ [field]: value }, { merge: true }));
+    }
   });
 
-  it("keeps unrelated user updates working while no note is stored", async () => {
-    const user = testEnv.authenticatedContext("reader2").firestore().doc("users/reader2");
-    await assertSucceeds(user.set({ newsletter_allowed: true }));
-    await assertSucceeds(user.set({ newsletter_allowed: false }, { merge: true }));
+  it("refuses a client clearing a stored consent or topics, and keeps other updates working", async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await ctx.firestore().doc(`users/reader2-${run}`).set(DOSSIER_FIELDS);
+    });
+    const user = testEnv.authenticatedContext(`reader2-${run}`).firestore().doc(`users/reader2-${run}`);
+    await assertFails(user.update({ dossier_topics_consent: null }));
+    await assertFails(user.update({ dossier_topics: [] }));
+    await assertSucceeds(user.update({ newsletter_allowed: false }));
+  });
+});
+
+describe("dossier_subscriptions/{uid} is server-written", () => {
+  it("lets the owner read but nobody write", async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await ctx.firestore().doc("dossier_subscriptions/reader3").set({ status: "pending" });
+    });
+    const own = testEnv.authenticatedContext("reader3").firestore();
+    await assertSucceeds(own.doc("dossier_subscriptions/reader3").get());
+    await assertFails(own.doc("dossier_subscriptions/reader3").set({ status: "active" }));
+    const other = testEnv.authenticatedContext("reader4").firestore();
+    await assertFails(other.doc("dossier_subscriptions/reader3").get());
   });
 });

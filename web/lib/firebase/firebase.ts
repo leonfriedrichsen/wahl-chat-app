@@ -1,14 +1,10 @@
 import type { WahlChatUser } from '@/components/anonymous-auth';
-import type { FeedKind } from '@/lib/daily/filter';
 import {
   EMPTY_OPINION,
   type FeedOpinion,
   toFeedOpinion,
 } from '@/lib/daily/opinions';
-import {
-  type DossierSubscription,
-  TOPICS_CONSENT_VERSION,
-} from '@/lib/dossier/subscription';
+import type { DossierSubscription } from '@/lib/dossier/subscription';
 import {
   getCurrentVisitId,
   getOrLoadPageVisitSnapshot,
@@ -32,7 +28,6 @@ import {
   arrayUnion,
   collection,
   connectFirestoreEmulator,
-  deleteField,
   doc,
   getDoc,
   getDocs,
@@ -668,51 +663,6 @@ export function listenToDossierSubscription(
     (snapshot) => callback(toDossierSubscription(snapshot.data())),
     () => callback(null),
   );
-}
-
-/** Topic interests stay on the user's own doc, never next to the address in
- * `dossier_subscriptions`, and are only written under the explicit consent
- * they need (GDPR Art. 9(2)(a)). The consent is stamped only when the reader
- * has just given it: re-stamping on every edit would record agreement to a
- * newer text they were never shown. */
-export async function saveDossierTopics(
-  uid: string,
-  {
-    topics,
-    note,
-    kinds,
-    consentGiven,
-  }: {
-    topics: string[];
-    note: string | null;
-    kinds: FeedKind[];
-    consentGiven: boolean;
-  },
-) {
-  await setDoc(
-    doc(db, 'users', uid),
-    {
-      dossier_topics: topics,
-      dossier_kinds: kinds,
-      dossier_topics_note: note ?? deleteField(),
-      ...(consentGiven && {
-        dossier_topics_consent: {
-          at: serverTimestamp(),
-          version: TOPICS_CONSENT_VERSION,
-        },
-      }),
-    },
-    { merge: true },
-  );
-}
-
-/** Withdrawing the consent deletes what it covered. */
-export async function deleteDossierTopics(uid: string) {
-  await updateDoc(doc(db, 'users', uid), {
-    dossier_topics: deleteField(),
-    dossier_topics_note: deleteField(),
-    dossier_topics_consent: deleteField(),
-  });
 }
 
 /** A waitlist reader who closed the onboarding is not asked again. */

@@ -1,5 +1,6 @@
 'use client';
 
+import type { TopicsResult } from '@/lib/dossier/subscription-actions';
 import type { DossierResult } from '@/lib/dossier/subscription-service';
 import { getAuth } from 'firebase/auth';
 import { toast } from 'sonner';
@@ -43,4 +44,20 @@ export function toastDossierError(result: DossierResult): void {
 
 export function dossierErrorMessage(result: DossierResult): string | null {
   return result.ok ? null : ERROR_MESSAGES[result.error];
+}
+
+/** Runs a topics server action with the reader's ID token and throws when
+ * it is refused, so callers handle it like any failed save. The UI asks for
+ * the consent before saving; a refusal here means the two disagree. */
+export async function runTopicsAction(
+  action: (idToken: string) => Promise<TopicsResult>,
+): Promise<void> {
+  const idToken = await getAuth().currentUser?.getIdToken();
+  if (!idToken) {
+    throw new Error('Not signed in');
+  }
+  const result = await action(idToken);
+  if (!result.ok) {
+    throw new Error(`Dossier topics refused: ${result.error}`);
+  }
 }

@@ -19,6 +19,7 @@ import {
   unsubscribe,
   updateParliaments,
 } from './subscription-service';
+import { type TopicsError, planTopicsWrite } from './topics-service';
 
 const COLLECTION = 'dossier_subscriptions';
 
@@ -141,6 +142,85 @@ export async function unsubscribeDossier(
     return UNAUTHENTICATED;
   }
   return unsubscribe({ caller }, { ...deps(), forgetTopics });
+}
+
+export type TopicsResult =
+  | { ok: true }
+  | { ok: false; error: TopicsError | 'unauthenticated' };
+
+/** Stores the reader's topics, note and kinds. Only the server writes these
+ * fields (the Firestore rules refuse clients), so a consent on the doc is
+ * proof the reader gave it: it is stamped here, never sent by the client. */
+export async function saveDossierTopics(
+  idToken: string,
+  input: {
+    topics: string[];
+    note: string | null;
+    kinds: string[];
+    consentGiven: boolean;
+  },
+): Promise<TopicsResult> {
+  const caller = await callerFrom(idToken);
+  if (!caller || caller.anonymous) {
+    return { ok: false, error: 'unauthenticated' };
+  }
+  const ref = getAdminDb().collection('users').doc(caller.uid);
+  // A transaction, so a withdrawal in another tab cannot slip in between
+  // reading the consent and writing topics under it.
+  return getAdminDb().runTransaction(async (tx) => {
+    const stored = (await tx.get(ref)).data()?.dossier_topics_consent;
+    const plan = planTopicsWrite(
+      input,
+      {
+        consent:
+          stored && typeof stored.version === 'string'
+            ? { version: stored.version }
+            : null,
+      },
+      new Date(),
+    );
+    if (!plan.ok) {
+      return plan;
+    }
+    const { topics, note, kinds, consent } = plan.write;
+    tx.set(
+      ref,
+      {
+        dossier_topics: topics,
+        dossier_kinds: kinds,
+        dossier_topics_note: note ?? FieldValue.delete(),
+        ...(consent && {
+          dossier_topics_consent: {
+            at: Timestamp.fromDate(consent.at),
+            version: consent.version,
+          },
+        }),
+      },
+      { merge: true },
+    );
+    return { ok: true } as const;
+  });
+}
+
+/** Withdrawing the topics consent deletes what it covered. The kinds stay:
+ * they were never under it. Any signed-in caller may withdraw, anonymous or
+ * not: a withdrawal must never be refused. */
+export async function deleteDossierTopics(
+  idToken: string,
+): Promise<TopicsResult> {
+  const caller = await callerFrom(idToken);
+  if (!caller) {
+    return { ok: false, error: 'unauthenticated' };
+  }
+  await getAdminDb().collection('users').doc(caller.uid).set(
+    {
+      dossier_topics: FieldValue.delete(),
+      dossier_topics_note: FieldValue.delete(),
+      dossier_topics_consent: FieldValue.delete(),
+    },
+    { merge: true },
+  );
+  return { ok: true };
 }
 
 /** Topics live on the user's own doc; `set` with merge also works for a user

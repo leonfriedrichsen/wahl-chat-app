@@ -29,19 +29,21 @@ import {
   parseDossierKinds,
 } from '@/lib/dossier/subscription';
 import {
+  deleteDossierTopics,
+  saveDossierTopics,
   setDossierPaused,
   startDossierSubscription,
   unsubscribeDossier,
   updateDossierParliaments,
 } from '@/lib/dossier/subscription-actions';
-import {
-  deleteDossierTopics,
-  saveDossierTopics,
-} from '@/lib/firebase/firebase';
 import type { DigestParliamentId } from '@/lib/firebase/firebase.types';
 import { type ReactNode, useState } from 'react';
 import { toast } from 'sonner';
-import { toastDossierError, withIdToken } from './dossier-client';
+import {
+  runTopicsAction,
+  toastDossierError,
+  withIdToken,
+} from './dossier-client';
 import DossierOnboarding from './dossier-onboarding';
 import {
   KindPicker,
@@ -296,12 +298,14 @@ function PreferencesForm({
         }
       }
       if (topicsChanged || noteChanged || kindsChanged) {
-        await saveDossierTopics(user.uid, {
-          topics,
-          note: normalizedNote,
-          kinds,
-          consentGiven: needsConsent && consent,
-        });
+        await runTopicsAction((idToken) =>
+          saveDossierTopics(idToken, {
+            topics,
+            note: normalizedNote,
+            kinds,
+            consentGiven: needsConsent && consent,
+          }),
+        );
         await refreshUser();
       }
       reset();
@@ -320,7 +324,7 @@ function PreferencesForm({
     }
     setBusy(true);
     try {
-      await deleteDossierTopics(user.uid);
+      await runTopicsAction(deleteDossierTopics);
       await refreshUser();
       reset();
       toast.success(
@@ -421,7 +425,7 @@ function NotSetUp({ onStart }: { onStart: () => void }) {
     }
     setBusy(true);
     try {
-      await deleteDossierTopics(user.uid);
+      await runTopicsAction(deleteDossierTopics);
       await refreshUser();
       toast.success('Deine Themen sind gelöscht.');
     } catch (error) {

@@ -15,14 +15,20 @@ import {
   normalizeDossierNote,
   parseDossierKinds,
 } from '@/lib/dossier/subscription';
-import { startDossierSubscription } from '@/lib/dossier/subscription-actions';
-import { saveDossierTopics } from '@/lib/firebase/firebase';
+import {
+  saveDossierTopics,
+  startDossierSubscription,
+} from '@/lib/dossier/subscription-actions';
 import type { DigestParliamentId } from '@/lib/firebase/firebase.types';
 import { cn } from '@/lib/utils';
 import { ChevronLeftIcon, MailCheckIcon, MailIcon } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
 import { toast } from 'sonner';
-import { toastDossierError, withIdToken } from './dossier-client';
+import {
+  runTopicsAction,
+  toastDossierError,
+  withIdToken,
+} from './dossier-client';
 import {
   KindPicker,
   ParliamentPicker,
@@ -136,12 +142,14 @@ function DossierOnboarding({ onDone }: { onDone: () => void }) {
     }
     setBusy(true);
     try {
-      await saveDossierTopics(uid, {
-        topics,
-        note: normalizeDossierNote(note),
-        kinds,
-        consentGiven: consentNeeded,
-      });
+      await runTopicsAction((idToken) =>
+        saveDossierTopics(idToken, {
+          topics,
+          note: normalizeDossierNote(note),
+          kinds,
+          consentGiven: consentNeeded && topicsConsent,
+        }),
+      );
       await refreshUser();
       setStep('email');
     } catch (error) {

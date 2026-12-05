@@ -126,25 +126,24 @@ service cloud.firestore {
         return request.auth != null && request.auth.uid == user_id;
       }
 
-      // `feed_opinion_consent` records an Art. 9 consent: only the web server
-      // sets or removes it, so a client can neither forge nor drop it. For the
-      // same reason a client cannot delete the doc that holds it.
-      // The dossier's free-text note is read by people, so it stays a short
-      // string (`DOSSIER_TOPICS_NOTE_MAX` in web/lib/dossier/subscription.ts).
-      function dossierNoteOk() {
-        return !('dossier_topics_note' in request.resource.data)
-          || (request.resource.data.dossier_topics_note is string
-            && request.resource.data.dossier_topics_note.size() <= 500);
+      // Fields only the web server (admin SDK) writes:
+      // - `feed_opinion_consent` and `dossier_topics_consent` record Art. 9
+      //   consents, so a client can neither forge nor drop them. For the same
+      //   reason a client cannot delete the doc that holds them.
+      // - the dossier's topics, note and kinds are stored only after the
+      //   server has checked the consent they need, so a client cannot store
+      //   them without one either.
+      function serverOnlyFields() {
+        return ['feed_opinion_consent', 'dossier_topics_consent',
+          'dossier_topics', 'dossier_topics_note', 'dossier_kinds'];
       }
 
       allow read: if isOwner();
       allow create: if isOwner()
-        && !('feed_opinion_consent' in request.resource.data)
-        && dossierNoteOk();
+        && !request.resource.data.keys().hasAny(serverOnlyFields());
       allow update: if isOwner()
         && !request.resource.data.diff(resource.data).affectedKeys()
-          .hasAny(['feed_opinion_consent'])
-        && dossierNoteOk();
+          .hasAny(serverOnlyFields());
       allow delete: if false;
     }
 

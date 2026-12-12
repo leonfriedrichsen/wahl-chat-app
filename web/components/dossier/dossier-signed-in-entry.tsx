@@ -19,6 +19,10 @@ import { useDossierSubscription } from './use-dossier-subscription';
  * opens the onboarding directly, without the sign-in step. Signed-out readers
  * get the sign-up flow from the login button instead.
  *
+ * The header button shows only in the installed app, in the place of
+ * "Installier die App"; in the browser the menu offers it instead. The
+ * component stays mounted there all the same, so the toast below still runs.
+ *
  * Readers who joined the waitlist before the onboarding existed are told the
  * dossier is ready, but never interrupted: the button shows its dot, and a
  * toast offers the onboarding once. Dismissing the toast is remembered.
@@ -71,7 +75,7 @@ function DossierSignedInEntry() {
   return (
     <ResponsiveDialog open={isOpen} onOpenChange={setIsOpen}>
       <ResponsiveDialogTrigger asChild>
-        <WeeklySignupButton highlight={fromWaitlist} />
+        <WeeklySignupButton highlight={fromWaitlist} className="pwa-app-only" />
       </ResponsiveDialogTrigger>
       <ResponsiveDialogScrollContent>
         <DossierOnboarding onDone={() => setIsOpen(false)} />

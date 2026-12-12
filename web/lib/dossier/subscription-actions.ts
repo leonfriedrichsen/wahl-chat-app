@@ -1,8 +1,8 @@
 'use server';
 
 import { sendMailViaBrevo } from '@/lib/email/brevo';
+import { verifyFirebaseIdToken } from '@/lib/firebase/auth-admin';
 import { getAdminDb } from '@/lib/firebase/firebase-admin-app';
-import { verifyFirebaseIdToken } from '@/lib/firebase/page-visit-admin';
 import {
   type DocumentData,
   FieldValue,

@@ -24,6 +24,7 @@ const STATIC_PAGES = [
   '/topics',
   '/aktuell',
   '/news',
+  '/hallo-politik',
   '/election-chat',
   '/einstellungen',
   '/dossier',
@@ -38,10 +39,9 @@ const STATIC_PAGES = [
 const METADATA_ROUTES = [
   '/sitemap.xml',
   '/robots.txt',
-  '/manifest.json',
+  '/manifest.webmanifest',
   '/icon.png',
   '/icon.svg',
-  '/apple-icon.png',
 ];
 
 // Check if the pathname is a static page

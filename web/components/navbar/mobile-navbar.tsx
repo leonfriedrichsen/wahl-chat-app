@@ -1,12 +1,22 @@
 'use client';
 
 import { useAnonymousAuth } from '@/components/anonymous-auth';
+import LoginDialog from '@/components/auth/login-dialog';
+import {
+  ResponsiveDialog,
+  ResponsiveDialogScrollContent,
+} from '@/components/chat/responsive-drawer-dialog';
 import {
   FLY_LANDED_EVENT,
   FLY_TARGET_ATTRIBUTE,
 } from '@/components/daily/stimmts-fly-in';
 import DeleteOpinionsDialog from '@/components/delete-opinions-dialog';
+import DossierOnboarding from '@/components/dossier/dossier-onboarding';
+import { useDossierSubscription } from '@/components/dossier/use-dossier-subscription';
 import FeedbackDialog from '@/components/feedback-dialog';
+import { usePushPrompt } from '@/components/push/push-prompt-provider';
+import { markWeeklySignupOpened } from '@/lib/daily/weekly-signup';
+import { isDossierSubscribed } from '@/lib/dossier/subscription';
 import { claimButtonHint } from '@/lib/stimmts/menu-hint';
 import { usePlayedToday } from '@/lib/stimmts/use-todays-result';
 import { type UserDetails, cn } from '@/lib/utils';
@@ -23,6 +33,8 @@ type Props = {
   alwaysVisible?: boolean;
   /** The server's reading of the Stimmt’s? switch, where the page has one. */
   stimmtsServerEnabled?: boolean;
+  /** Off where the header shows the language switcher itself. */
+  showLocaleSwitcher?: boolean;
 };
 
 const HINT_MS = 4000;
@@ -77,12 +89,22 @@ function MobileNavbar({
   userDetails,
   alwaysVisible = false,
   stimmtsServerEnabled,
+  showLocaleSwitcher,
 }: Props) {
   const t = useTranslations('nav');
   const [isOpen, setIsOpen] = useState(false);
   const [isFeedbackOpen, setIsFeedbackOpen] = useState(false);
   const [isDeleteOpinionsOpen, setIsDeleteOpinionsOpen] = useState(false);
+  const [isWeeklySignupOpen, setIsWeeklySignupOpen] = useState(false);
+  const [isOnboardingOpen, setIsOnboardingOpen] = useState(false);
   const { user } = useAnonymousAuth();
+  const signedIn = !!user && !user.isAnonymous;
+  const dossier = useDossierSubscription(signedIn ? user.uid : undefined);
+  // A signed-in reader goes straight to the onboarding; nothing is offered
+  // before their subscription is known, nor once they have a dossier.
+  const offerDossier =
+    !signedIn || (dossier.loaded && !isDossierSubscribed(dossier.subscription));
+  const push = usePushPrompt();
   const reduceMotion = useReducedMotion() ?? false;
   const { pulse, hint } = useLanding(reduceMotion);
   // Keeps the presence mark current on every page that has this menu.
@@ -95,6 +117,22 @@ function MobileNavbar({
   const handleFeedback = () => {
     setIsOpen(false);
     setIsFeedbackOpen(true);
+  };
+
+  const handleWeeklySignup = () => {
+    // Clears the "new" dot the header button shows in the installed app.
+    markWeeklySignupOpened();
+    setIsOpen(false);
+    if (signedIn) {
+      setIsOnboardingOpen(true);
+    } else {
+      setIsWeeklySignupOpen(true);
+    }
+  };
+
+  const handleNotifications = () => {
+    setIsOpen(false);
+    push.openSettings();
   };
 
   const handleDeleteOpinions = () => {
@@ -172,10 +210,13 @@ function MobileNavbar({
               userDetails={userDetails}
               mobileClose={handleClose}
               onFeedback={handleFeedback}
+              onWeeklySignup={offerDossier ? handleWeeklySignup : undefined}
+              onNotifications={push.available ? handleNotifications : undefined}
               onDeleteOpinions={
                 user?.feed_opinion_consent ? handleDeleteOpinions : undefined
               }
               stimmtsServerEnabled={stimmtsServerEnabled}
+              showLocaleSwitcher={showLocaleSwitcher}
             />
           </Dialog.Content>
         </Dialog.Portal>
@@ -183,6 +224,19 @@ function MobileNavbar({
 
       {/* Outside the menu, whose content unmounts when it closes. */}
       <FeedbackDialog open={isFeedbackOpen} onOpenChange={setIsFeedbackOpen} />
+      <LoginDialog
+        open={isWeeklySignupOpen}
+        onOpenChange={setIsWeeklySignupOpen}
+        purpose="briefings"
+      />
+      <ResponsiveDialog
+        open={isOnboardingOpen}
+        onOpenChange={setIsOnboardingOpen}
+      >
+        <ResponsiveDialogScrollContent>
+          <DossierOnboarding onDone={() => setIsOnboardingOpen(false)} />
+        </ResponsiveDialogScrollContent>
+      </ResponsiveDialog>
       <DeleteOpinionsDialog
         open={isDeleteOpinionsOpen}
         onOpenChange={setIsDeleteOpinionsOpen}

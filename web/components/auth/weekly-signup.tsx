@@ -13,6 +13,7 @@ import { Link } from '@/i18n/navigation';
 import { topicKey } from '@/lib/daily/topics';
 import { MailIcon, SparklesIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import { AppleSignInButton } from './apple-sign-in-button';
 
 /** The feed's topic dot and filter label. Built from theme tokens rather
  * than the feed's `TopicMeta`: this renders in a dialog portal, outside the
@@ -83,17 +84,20 @@ function SampleDossier() {
 
 /**
  * The dossier sign-up: a sample dossier, the pitch, and the ways to sign
- * up, Google first. Holds no sign-in logic; the login form passes
+ * up, Google and Apple first. Holds no sign-in logic; the login form passes
  * its own handlers in.
  */
 function WeeklySignup({
   onGoogle,
+  onApple,
   onGithub,
   onEmail,
   onLogin,
   disabled,
 }: {
   onGoogle: () => void;
+  /** Left out where Sign in with Apple is not set up. */
+  onApple?: () => void;
   onGithub: () => void;
   onEmail: () => void;
   onLogin: () => void;
@@ -123,6 +127,15 @@ function WeeklySignup({
           </span>
           {t('google')}
         </Button>
+        {onApple && (
+          <AppleSignInButton
+            className="h-11 w-full gap-2.5 text-[15px] font-semibold"
+            onClick={onApple}
+            disabled={disabled}
+          >
+            {t('apple')}
+          </AppleSignInButton>
+        )}
         <div className="relative text-center text-sm after:absolute after:inset-0 after:top-1/2 after:z-0 after:border-t after:border-border">
           <span className="relative z-10 bg-background px-2 text-muted-foreground">
             {t('or')}

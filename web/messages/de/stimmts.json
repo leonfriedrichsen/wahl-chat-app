@@ -121,7 +121,8 @@
     "announce": "Partei {current} von {total}: {party}",
     "progress": "Partei {current} von {total} · {seats} Sitze",
     "question": "Wie hat die Partei abgestimmt?",
-    "edit": "{party}: {answer}. Ändern"
+    "edit": "{party}: {answer}. Ändern",
+    "about": "Worum geht’s?"
   },
   "review": {
     "title": "Deine Tipps",
@@ -182,6 +183,8 @@
     "day": "Tag {day}",
     "ofDays": "von {total}",
     "castHint": "Stimmkarte einwerfen",
+    "castHintDrag": "Stimmkarte in die Urne ziehen",
+    "castDone": "Stimmkarte ist in der Urne",
     "backToNews": "Zurück zu den News",
     "backToDeck": "Zurück zu den Karten"
   },

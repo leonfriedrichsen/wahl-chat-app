@@ -1118,6 +1118,82 @@ sitting day. They are sent with Firebase Cloud Messaging.
   - The `#mPush` section of `/datenschutz` describes the data. Have changes
     to it reviewed.
 
+### The dossier (email after a sitting week)
+
+A reader can subscribe to an email dossier of the feed after each sitting
+week. The sign-up, double opt-in and settings are built; the job that sends
+the dossier itself is not.
+
+- **Entry points.** "Dossier abonnieren" in the feed header of the installed
+  app and in the menu (see "The installable app"), and the login form, which
+  pitches the dossier (`web/components/auth/dossier-signup.tsx`). Only an
+  account with an email address can subscribe: an anonymous uid has no
+  address, and the address always comes from the verified ID token, never
+  from the request, so nobody can subscribe someone else.
+- **Onboarding** (`web/components/dossier/dossier-onboarding.tsx`):
+  parliaments (skipped while `DOSSIER_PARLIAMENTS` in
+  `web/lib/dossier/subscription.ts` lists only the Bundestag; a Landtag joins
+  when the feed takes it in), then topics, note and kinds, then the email
+  step. Settings live at `/einstellungen/dossier`.
+- **Store.** Two places, on purpose:
+  - `dossier_subscriptions/{uid}`: `{status, email, parliaments,
+    confirm_token_hash, confirm_expires_at, requested_at, confirmed_at,
+    consent_text_version, updated_at}`. `status` is `pending` | `active` |
+    `paused` | `unsubscribed`. This is the address list a sending job reads,
+    so it holds no interests.
+  - `users/{uid}`: `dossier_topics`, `dossier_topics_note` (max
+    `DOSSIER_TOPICS_NOTE_MAX` characters), `dossier_topics_consent`
+    (`{at, version}`) and `dossier_kinds` (debates, votes or both).
+- **Rules.** The client reads only its own `dossier_subscriptions` doc; every
+  client write is refused, so nobody can mark an address confirmed. On
+  `users/{uid}` the five dossier fields are server-only, like
+  `feed_opinion_consent`, and the doc cannot be deleted by a client. All
+  writes go through the server actions in
+  `web/lib/dossier/subscription-actions.ts` (admin SDK); the decisions are
+  pure functions in `subscription-service.ts`, `topics-service.ts` and
+  `settings-service.ts`, tested against an in-memory store.
+- **Double opt-in.**
+  - „Link senden" writes a `pending` doc with the hash of a random token,
+    then sends the confirm mail (`web/lib/email/templates/confirm-dossier.ts`)
+    with `/dossier/bestaetigen?token=…`. Only the SHA-256 of the token is
+    stored. The link is valid for `CONFIRM_TOKEN_TTL_MS` (48 h).
+  - The topics are stored only after the mail went out, so a reader who stops
+    before the mail, or whose mail fails, leaves none behind. A failed send
+    restores the earlier doc: nothing may read as "link sent".
+  - A resend sooner than `RESEND_MIN_GAP_MS` (60 s) is refused, decided in
+    the same transaction as the write.
+  - An active or paused subscription only takes new parliaments; it is not
+    asked to confirm again. Pausing and resuming apply only to a confirmed
+    address, so resuming cannot skip the opt-in.
+  - `requested_at`, `confirmed_at` and `consent_text_version`
+    (`EMAIL_CONSENT_VERSION`) are the record of the opt-in.
+- **Ending it.** Unsubscribing sets `unsubscribed`, clears the address and
+  deletes the topics, note, consent and kinds. Withdrawing the topics
+  consent alone deletes topics, note and consent and keeps the kinds.
+- **Retention.** A daily Vercel Cron (`/api/dossier/retention`,
+  `web/vercel.json`, needs `CRON_SECRET`) deletes `pending` docs whose link
+  expired more than `UNCONFIRMED_RETENTION_MS` (7 days) ago, with the topics
+  stored for them: nobody agreed to receive mail at that address. Until then
+  a late click says "expired" instead of "not found". Vercel Cron runs only
+  on production deployments.
+- **Mail provider (Brevo).** `web/lib/email/brevo.ts` sends through Brevo's
+  transactional API only. We render each mail ourselves; no Brevo lists,
+  contacts, attributes or tags are created, so Brevo learns an address and a
+  text, never a reader's interests. The confirm mail names no topic and no
+  parliament. Variables (`web/.env.example`):
+  - `BREVO_API_KEY`: without it, local dev prints the mail and its link to
+    the server log; a production build refuses to send, so the sign-up fails
+    rather than claim a mail went out.
+  - `DOSSIER_SENDER_EMAIL`: required; must be on a domain verified in Brevo
+    (SPF/DKIM).
+  - `DOSSIER_SENDER_NAME`: defaults to `wahl.chat`.
+  - `SITE_URL` builds the confirm link (falls back to `https://wahl.chat`).
+- **Legal review.** The consent texts (`dossier.topicsConsent`,
+  `dossier.onboarding.email.consent`), the confirm mail and the `#dossier`
+  section of `/datenschutz` need review before a change ships. Bump
+  `TOPICS_CONSENT_VERSION` or `EMAIL_CONSENT_VERSION` when the matching
+  wording changes.
+
 ### Seeding dev/prod
 
 The two stores are seeded by different mechanisms, on purpose:
@@ -1228,6 +1304,24 @@ The two stores are seeded by different mechanisms, on purpose:
   and an `authority_tier` (`authoritative` | `factual_record` | `self_reported`
   | `promotional`). Preserve citations end-to-end; answers are grounded in
   retrieved chunks.
+- **Dossier subscriptions.** The topics a reader picks for the dossier, and
+  the free-text note under them, can reveal political interests, so they
+  are Art. 9 data (see "The dossier"):
+  - They are stored only under an explicit consent
+    (`users/{uid}.dossier_topics_consent`, `{at, version}`), stamped by the
+    server with its own clock and `TOPICS_CONSENT_VERSION`, never taken from
+    the client. "Alle Themen" without a note says nothing about the reader
+    and needs no consent; the kinds (debates, votes) are not covered by it.
+  - They live on `users/{uid}`, never in `dossier_subscriptions/{uid}`: the
+    address list a sending job reads, and the mail provider, must not learn
+    what anyone is interested in. Keep it that way when the sending job is
+    built; Brevo gets an address and a rendered text, nothing else.
+  - Withdrawing the consent (in the settings) deletes topics, note and
+    consent. Unsubscribing, and the retention cron for addresses never
+    confirmed, delete them too: without a dossier they serve no purpose.
+  - The address is kept only while it is confirmed or its link can still be
+    used (plus `UNCONFIRMED_RETENTION_MS`); an unsubscribe clears it.
+  - Keep all of it out of the corpus.
 
 ## Languages
 
@@ -1286,7 +1380,9 @@ The site speaks German and English. German is the default and keeps its URLs
 - **Stays German.** Firestore content (election and party names, proposed
   questions, swiper theses), the Fillout forms, quotes and sources.
   The web app manifest (`app/manifest.ts`) stays German: there is one per
-  site.
+  site. The dossier's confirm mail
+  (`web/lib/email/templates/confirm-dossier.ts`) stays German: the
+  subscription stores no language, and the text is legally reviewed.
 - **German is the reliable version, and readers are told.**
   `TranslationNotice` (`web/components/locale/translation-notice.tsx`) renders
   nothing in German. Elsewhere it says that the text is translated and that

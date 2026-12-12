@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { markWeeklySignupOpened, weeklySignupOpened } from './weekly-signup';
+import { dossierSignupOpened, markDossierSignupOpened } from './signup-dot';
 
 function memoryStorage(): Pick<Storage, 'getItem' | 'setItem'> {
   const values = new Map<string, string>();
@@ -20,16 +20,16 @@ const broken: Pick<Storage, 'getItem' | 'setItem'> = {
   },
 };
 
-describe('weekly signup dot', () => {
+describe('dossier signup dot', () => {
   it('stays until the first open, then never again', () => {
     const storage = memoryStorage();
-    expect(weeklySignupOpened(storage)).toBe(false);
-    markWeeklySignupOpened(storage);
-    expect(weeklySignupOpened(storage)).toBe(true);
+    expect(dossierSignupOpened(storage)).toBe(false);
+    markDossierSignupOpened(storage);
+    expect(dossierSignupOpened(storage)).toBe(true);
   });
 
   it('shows no dot when the browser blocks storage', () => {
-    expect(weeklySignupOpened(broken)).toBe(true);
-    expect(() => markWeeklySignupOpened(broken)).not.toThrow();
+    expect(dossierSignupOpened(broken)).toBe(true);
+    expect(() => markDossierSignupOpened(broken)).not.toThrow();
   });
 });

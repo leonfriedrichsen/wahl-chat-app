@@ -15,7 +15,7 @@ import DossierOnboarding from '@/components/dossier/dossier-onboarding';
 import { useDossierSubscription } from '@/components/dossier/use-dossier-subscription';
 import FeedbackDialog from '@/components/feedback-dialog';
 import { usePushPrompt } from '@/components/push/push-prompt-provider';
-import { markWeeklySignupOpened } from '@/lib/daily/weekly-signup';
+import { markDossierSignupOpened } from '@/lib/dossier/signup-dot';
 import { isDossierSubscribed } from '@/lib/dossier/subscription';
 import { claimButtonHint } from '@/lib/stimmts/menu-hint';
 import { usePlayedToday } from '@/lib/stimmts/use-todays-result';
@@ -95,7 +95,7 @@ function MobileNavbar({
   const [isOpen, setIsOpen] = useState(false);
   const [isFeedbackOpen, setIsFeedbackOpen] = useState(false);
   const [isDeleteOpinionsOpen, setIsDeleteOpinionsOpen] = useState(false);
-  const [isWeeklySignupOpen, setIsWeeklySignupOpen] = useState(false);
+  const [isDossierSignupOpen, setIsDossierSignupOpen] = useState(false);
   const [isOnboardingOpen, setIsOnboardingOpen] = useState(false);
   const { user } = useAnonymousAuth();
   const signedIn = !!user && !user.isAnonymous;
@@ -119,14 +119,14 @@ function MobileNavbar({
     setIsFeedbackOpen(true);
   };
 
-  const handleWeeklySignup = () => {
+  const handleDossierSignup = () => {
     // Clears the "new" dot the header button shows in the installed app.
-    markWeeklySignupOpened();
+    markDossierSignupOpened();
     setIsOpen(false);
     if (signedIn) {
       setIsOnboardingOpen(true);
     } else {
-      setIsWeeklySignupOpen(true);
+      setIsDossierSignupOpen(true);
     }
   };
 
@@ -210,7 +210,7 @@ function MobileNavbar({
               userDetails={userDetails}
               mobileClose={handleClose}
               onFeedback={handleFeedback}
-              onWeeklySignup={offerDossier ? handleWeeklySignup : undefined}
+              onDossierSignup={offerDossier ? handleDossierSignup : undefined}
               onNotifications={push.available ? handleNotifications : undefined}
               onDeleteOpinions={
                 user?.feed_opinion_consent ? handleDeleteOpinions : undefined
@@ -225,9 +225,9 @@ function MobileNavbar({
       {/* Outside the menu, whose content unmounts when it closes. */}
       <FeedbackDialog open={isFeedbackOpen} onOpenChange={setIsFeedbackOpen} />
       <LoginDialog
-        open={isWeeklySignupOpen}
-        onOpenChange={setIsWeeklySignupOpen}
-        purpose="briefings"
+        open={isDossierSignupOpen}
+        onOpenChange={setIsDossierSignupOpen}
+        purpose="dossier"
       />
       <ResponsiveDialog
         open={isOnboardingOpen}

@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import {
   DOSSIER_TOPICS_NOTE_MAX,
-  consentCoversNote,
   isConfirmExpired,
   isDossierSubscribed,
   needsTopicsConsent,
@@ -93,12 +92,6 @@ describe('dossier selections', () => {
     expect(
       normalizeDossierNote('x'.repeat(DOSSIER_TOPICS_NOTE_MAX + 20)),
     ).toHaveLength(DOSSIER_TOPICS_NOTE_MAX);
-  });
-
-  it('lets only a consent that named the note cover it', () => {
-    expect(consentCoversNote({ version: '2026-11-13' })).toBe(false);
-    expect(consentCoversNote({ version: '2026-12-05' })).toBe(true);
-    expect(consentCoversNote(undefined)).toBe(false);
   });
 
   it('asks for the topics consent only for topics or a note', () => {

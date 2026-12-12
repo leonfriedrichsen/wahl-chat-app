@@ -37,16 +37,16 @@ import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { AppleSignInButton } from './apple-sign-in-button';
+import DossierSignup from './dossier-signup';
 import PasswordResetForm from './password-reset-form';
 import SuccessAuthForm from './success-auth-form';
-import WeeklySignup from './weekly-signup';
 
 type AuthProvider = OAuthProviderId | 'email';
 
-/** Why the reader is asked to sign in. `briefings` is the sign-up for the
+/** Why the reader is asked to sign in. `dossier` is the sign-up for the
  * dossier after each sitting week, which continues into its onboarding;
  * `account` is a plain sign-in, from the feed header's own button. */
-export type LoginPurpose = 'chat-history' | 'briefings' | 'account';
+export type LoginPurpose = 'chat-history' | 'dossier' | 'account';
 
 type Props = {
   onSuccess: () => void;
@@ -58,9 +58,9 @@ const DESCRIPTION_KEYS = {
     login: 'loginDescription',
     register: 'registerDescription',
   },
-  briefings: {
-    login: 'briefingsLoginDescription',
-    register: 'briefingsRegisterDescription',
+  dossier: {
+    login: 'dossierLoginDescription',
+    register: 'dossierRegisterDescription',
   },
   account: {
     login: 'accountLoginDescription',
@@ -75,8 +75,8 @@ function LoginForm({ onSuccess, purpose = 'chat-history' }: Props) {
   const studyRunning = useStudyRunning();
   // The dossier sign-up opens on its own pitch; its email option is
   // signing up.
-  const [showWeekly, setShowWeekly] = useState(purpose === 'briefings');
-  const [isRegister, setIsRegister] = useState(purpose === 'briefings');
+  const [showPitch, setShowPitch] = useState(purpose === 'dossier');
+  const [isRegister, setIsRegister] = useState(purpose === 'dossier');
   const [isResetPassword, setIsResetPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [allowNewsletter, setAllowNewsletter] = useState(false);
@@ -96,7 +96,7 @@ function LoginForm({ onSuccess, purpose = 'chat-history' }: Props) {
     // whose dossier is confirmed (signing in on another device) is done; an
     // unconfirmed one goes through the onboarding again, which ends in a new
     // confirm link.
-    if (uid && purpose === 'briefings') {
+    if (uid && purpose === 'dossier') {
       const subscription = await getDossierSubscription(uid).catch(() => null);
       if (
         subscription?.status === 'active' ||
@@ -189,7 +189,7 @@ function LoginForm({ onSuccess, purpose = 'chat-history' }: Props) {
   const askForPassword = (credential: OAuthCredential, email: string) => {
     setPendingCredential(credential);
     setPendingEmail(email);
-    setShowWeekly(false);
+    setShowPitch(false);
     setIsRegister(false);
   };
 
@@ -311,19 +311,19 @@ function LoginForm({ onSuccess, purpose = 'chat-history' }: Props) {
     return <SuccessAuthForm onSuccess={onSuccess} />;
   }
 
-  if (showWeekly) {
+  if (showPitch) {
     return (
-      <WeeklySignup
+      <DossierSignup
         onGoogle={handleGoogleLogin}
         onGithub={handleGithubLogin}
         onApple={handleAppleLogin}
         onEmail={() => {
           setIsRegister(true);
-          setShowWeekly(false);
+          setShowPitch(false);
         }}
         onLogin={() => {
           setIsRegister(false);
-          setShowWeekly(false);
+          setShowPitch(false);
         }}
         disabled={isLoading}
       />
@@ -337,12 +337,12 @@ function LoginForm({ onSuccess, purpose = 'chat-history' }: Props) {
         name="isRegister"
         value={isRegister ? 'true' : 'false'}
       />
-      {purpose === 'briefings' && (
+      {purpose === 'dossier' && (
         <Button
           type="button"
           variant="link"
           className="mb-2 h-auto self-start p-0 text-muted-foreground"
-          onClick={() => setShowWeekly(true)}
+          onClick={() => setShowPitch(true)}
           disabled={isLoading}
         >
           <ChevronLeftIcon className="size-4" aria-hidden />

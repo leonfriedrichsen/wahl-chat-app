@@ -1,14 +1,14 @@
 'use client';
 
+import { FOCUS_RING } from '@/components/daily/card-styles';
 import {
-  markWeeklySignupOpened,
-  weeklySignupOpened,
-} from '@/lib/daily/weekly-signup';
+  dossierSignupOpened,
+  markDossierSignupOpened,
+} from '@/lib/dossier/signup-dot';
 import { cn } from '@/lib/utils';
 import { MailIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { forwardRef, useEffect, useState } from 'react';
-import { FOCUS_RING } from './card-styles';
 
 /**
  * "Dossier abonnieren": asks readers to set up the dossier after each sitting
@@ -16,16 +16,16 @@ import { FOCUS_RING } from './card-styles';
  * `highlight` shows the dot regardless, for readers we have news for. Forwards
  * its props, since the dialogs' triggers render through it.
  */
-const WeeklySignupButton = forwardRef<
+const DossierSignupButton = forwardRef<
   HTMLButtonElement,
   React.ButtonHTMLAttributes<HTMLButtonElement> & { highlight?: boolean }
 >(({ className, onClick, highlight = false, ...props }, ref) => {
-  const t = useTranslations('feed.weekly');
+  const t = useTranslations('feed.dossierSignup');
   const [isNew, setIsNew] = useState(false);
 
   // localStorage only exists after hydration.
   useEffect(() => {
-    setIsNew(highlight || !weeklySignupOpened());
+    setIsNew(highlight || !dossierSignupOpened());
   }, [highlight]);
 
   return (
@@ -35,7 +35,7 @@ const WeeklySignupButton = forwardRef<
       {...props}
       onClick={(event) => {
         if (isNew) {
-          markWeeklySignupOpened();
+          markDossierSignupOpened();
           setIsNew(false);
         }
         onClick?.(event);
@@ -68,6 +68,6 @@ const WeeklySignupButton = forwardRef<
     </button>
   );
 });
-WeeklySignupButton.displayName = 'WeeklySignupButton';
+DossierSignupButton.displayName = 'DossierSignupButton';
 
-export default WeeklySignupButton;
+export default DossierSignupButton;

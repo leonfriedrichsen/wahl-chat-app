@@ -23,7 +23,6 @@ import {
   CHOOSE_PARLIAMENTS,
   DEFAULT_DOSSIER_PARLIAMENTS,
   type DossierSubscription,
-  consentCoversNote,
   isDossierSubscribed,
   normalizeDossierNote,
   parseDossierKinds,
@@ -240,15 +239,13 @@ function PreferencesForm({
   const kindsChanged = !sameSet(kinds, savedKinds);
   const dirty =
     parliamentsChanged || topicsChanged || noteChanged || kindsChanged;
-  // Topics are stored only under a consent; it is asked again whenever none
-  // is stored (after it was withdrawn). Going back to all topics, like a
-  // note, needs none. A note needs a consent whose text named it; clearing
-  // one needs no consent at all.
+  // Topics and a note are stored only under a consent; it is asked again
+  // whenever none is stored (after it was withdrawn). Going back to all
+  // topics or clearing the note needs none.
   const needsConsent =
-    (topicsChanged && topics.length > 0 && !hasConsent) ||
-    (noteChanged &&
-      normalizedNote !== null &&
-      !consentCoversNote(user?.dossier_topics_consent));
+    !hasConsent &&
+    ((topicsChanged && topics.length > 0) ||
+      (noteChanged && normalizedNote !== null));
   const canSave =
     dirty && !busy && parliaments.length > 0 && (!needsConsent || consent);
 
@@ -457,7 +454,7 @@ function DossierSettings() {
         <h1 className="text-2xl font-bold">{t('title')}</h1>
         <p className="text-muted-foreground">{t('settings.signInPrompt')}</p>
         <LoginButton
-          purpose="briefings"
+          purpose="dossier"
           noUserChildren={
             <Button className="self-start">{t('settings.signIn')}</Button>
           }

@@ -50,10 +50,6 @@ export const DOSSIER_TOPIC_KEYS = DAILY_TOPIC_KEYS.filter(
  * `/datenschutz`. Have every change to them reviewed before it ships, and bump
  * the matching version here when the wording changes. */
 export const TOPICS_CONSENT_VERSION = '2026-12-05';
-/** The first topics consent text that names the free-text note; an older
- * consent covers the chips only. Versions are ISO dates, so they compare as
- * strings. */
-const NOTE_CONSENT_SINCE = '2026-12-05';
 export const EMAIL_CONSENT_VERSION = '2026-11-13';
 
 export const CONFIRM_TOKEN_TTL_MS = 48 * 60 * 60 * 1000;
@@ -93,8 +89,8 @@ export function parseDossierTopics(value: unknown): string[] | null {
 
 /** The free text under the topic chips: what else a reader would want to
  * read about. It tells us which topics we are missing, so it is kept short
- * enough to read through, not long enough to be a letter. The Firestore rules
- * enforce the same limit. */
+ * enough to read through, not long enough to be a letter. Only the server
+ * writes it, and refuses a longer note. */
 export const DOSSIER_TOPICS_NOTE_MAX = 500;
 
 /** The note as it is stored: trimmed, and null when nothing is left, so an
@@ -123,14 +119,6 @@ export const DOSSIER_KINDS = FEED_KINDS;
  * to both, the default, rather than an empty dossier. */
 export function parseDossierKinds(value: unknown): FeedKind[] {
   return parseSelection(value, DOSSIER_KINDS) ?? [...DOSSIER_KINDS];
-}
-
-/** Whether a stored topics consent covers the note: consents given before
- * the note existed name a text that did not mention it. */
-export function consentCoversNote(
-  consent: { version: string } | null | undefined,
-): boolean {
-  return !!consent && consent.version >= NOTE_CONSENT_SINCE;
 }
 
 /** A pending address whose confirm link can no longer be used: it will

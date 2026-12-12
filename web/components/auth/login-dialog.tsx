@@ -37,7 +37,7 @@ export default function LoginDialog({
       {trigger && (
         <ResponsiveDialogTrigger asChild>{trigger}</ResponsiveDialogTrigger>
       )}
-      {/* Scrolls on short screens: the "Meine Woche" pitch with its sample
+      {/* Scrolls on short screens: the dossier pitch with its sample
           email is taller than a phone. The inner box scrolls, so the
           drawer's handle stays put and a drag still closes it. */}
       <ResponsiveDialogContent className="flex max-h-[95dvh] flex-col">

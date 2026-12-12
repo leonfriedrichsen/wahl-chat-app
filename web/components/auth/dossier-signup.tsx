@@ -39,7 +39,7 @@ function SampleTopic({ topic }: { topic: string }) {
  * so.
  */
 function SampleDossier() {
-  const t = useTranslations('auth.weekly.sample');
+  const t = useTranslations('auth.dossierSignup.sample');
   return (
     <div
       aria-hidden
@@ -87,7 +87,7 @@ function SampleDossier() {
  * up, Google and Apple first. Holds no sign-in logic; the login form passes
  * its own handlers in.
  */
-function WeeklySignup({
+function DossierSignup({
   onGoogle,
   onApple,
   onGithub,
@@ -103,7 +103,7 @@ function WeeklySignup({
   onLogin: () => void;
   disabled: boolean;
 }) {
-  const t = useTranslations('auth.weekly');
+  const t = useTranslations('auth.dossierSignup');
   return (
     <div className="flex flex-col gap-4 p-4 md:p-0">
       <SampleDossier />
@@ -189,4 +189,4 @@ function WeeklySignup({
   );
 }
 
-export default WeeklySignup;
+export default DossierSignup;

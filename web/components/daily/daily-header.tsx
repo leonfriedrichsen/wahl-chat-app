@@ -1,6 +1,7 @@
 import LoginButton from '@/components/auth/login-button';
 import UserAvatar from '@/components/auth/user-avatar';
 import DossierSignedInEntry from '@/components/dossier/dossier-signed-in-entry';
+import DossierSignupButton from '@/components/dossier/dossier-signup-button';
 import { LocaleSwitcher } from '@/components/locale/locale-switcher';
 import MobileNavbar from '@/components/navbar/mobile-navbar';
 import { InstallAppButton } from '@/components/pwa/install-app-button';
@@ -10,7 +11,6 @@ import { IS_EMBEDDED, cn } from '@/lib/utils';
 import { useLocale, useTranslations } from 'next-intl';
 import Image from 'next/image';
 import { FOCUS_RING } from './card-styles';
-import WeeklySignupButton from './weekly-signup-button';
 
 /**
  * The site header on the feed's column width, so the logo and the login
@@ -87,8 +87,8 @@ function DailyHeader({ stimmtsEnabled }: { stimmtsEnabled: boolean }) {
                 installed app is marked on <html> before hydration, so
                 neither button flashes in the wrong place. */}
             <LoginButton
-              purpose="briefings"
-              noUserChildren={<WeeklySignupButton className="pwa-app-only" />}
+              purpose="dossier"
+              noUserChildren={<DossierSignupButton className="pwa-app-only" />}
               userChildren={<UserAvatar />}
             />
             <MobileNavbar

@@ -4,7 +4,6 @@ import {
   DOSSIER_TOPICS_NOTE_MAX,
   type DossierStatus,
   TOPICS_CONSENT_VERSION,
-  consentCoversNote,
   normalizeDossierNote,
   parseDossierTopics,
 } from './subscription';
@@ -28,9 +27,9 @@ export type TopicsError = 'invalid' | 'consent_required';
  * Decides whether a dossier choice may be stored, and with which consent.
  * The server is the only writer of these fields, so this is where the
  * Art. 9 rule holds: topics or a note are stored only under an explicit
- * consent, either one stored earlier whose text covered them or one the
- * reader has just given. A fresh consent is stamped here, with the server's
- * clock and the current text version, never taken from the client.
+ * consent, either one stored earlier or one the reader has just given. A
+ * fresh consent is stamped here, with the server's clock and the current
+ * text version, never taken from the client.
  */
 export function planTopicsWrite(
   input: {
@@ -84,9 +83,7 @@ export function planTopicsWrite(
     };
   }
 
-  const topicsCovered = topics.length === 0 || stored.consent !== null;
-  const noteCovered = note === null || consentCoversNote(stored.consent);
-  if (!topicsCovered || !noteCovered) {
+  if ((topics.length > 0 || note !== null) && stored.consent === null) {
     return { ok: false, error: 'consent_required' };
   }
   return { ok: true, write: { topics, note, kinds, consent: null } };

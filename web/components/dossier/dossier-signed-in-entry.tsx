@@ -6,7 +6,7 @@ import {
   ResponsiveDialogScrollContent,
   ResponsiveDialogTrigger,
 } from '@/components/chat/responsive-drawer-dialog';
-import WeeklySignupButton from '@/components/daily/weekly-signup-button';
+import DossierSignupButton from '@/components/dossier/dossier-signup-button';
 import { isDossierSubscribed } from '@/lib/dossier/subscription';
 import { dismissDossierOnboarding } from '@/lib/firebase/firebase';
 import { useTranslations } from 'next-intl';
@@ -77,7 +77,10 @@ function DossierSignedInEntry() {
   return (
     <ResponsiveDialog open={isOpen} onOpenChange={setIsOpen}>
       <ResponsiveDialogTrigger asChild>
-        <WeeklySignupButton highlight={fromWaitlist} className="pwa-app-only" />
+        <DossierSignupButton
+          highlight={fromWaitlist}
+          className="pwa-app-only"
+        />
       </ResponsiveDialogTrigger>
       <ResponsiveDialogScrollContent>
         <DossierOnboarding onDone={() => setIsOpen(false)} />

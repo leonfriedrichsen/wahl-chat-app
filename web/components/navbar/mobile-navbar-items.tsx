@@ -54,8 +54,8 @@ type Props = {
   userDetails?: UserDetails;
   mobileClose?: () => void;
   onFeedback: () => void;
-  /** The weekly digest sign-up; left out for readers with an account. */
-  onWeeklySignup?: () => void;
+  /** The dossier sign-up; left out for readers with an account. */
+  onDossierSignup?: () => void;
   /** Push settings; left out where this browser cannot get pushes. */
   onNotifications?: () => void;
   /** Shown only to readers who consented to storing their opinions. */
@@ -69,14 +69,14 @@ function MobileNavbarItems({
   userDetails,
   mobileClose,
   onFeedback,
-  onWeeklySignup,
+  onDossierSignup,
   onNotifications,
   onDeleteOpinions,
   stimmtsServerEnabled,
   showLocaleSwitcher = true,
 }: Props) {
   const t = useTranslations('nav');
-  const tWeekly = useTranslations('feed.weekly');
+  const tDossier = useTranslations('feed.dossierSignup');
   const tPush = useTranslations('push');
   const [news, ...rest] = [
     // The start page is the parliament feed, wahl.chat's News.
@@ -120,11 +120,11 @@ function MobileNavbarItems({
         serverEnabled={stimmtsServerEnabled}
         mobileClose={mobileClose}
       />
-      {onWeeklySignup && (
+      {onDossierSignup && (
         <MenuAction
           icon={MailIcon}
-          label={tWeekly('button')}
-          onClick={onWeeklySignup}
+          label={tDossier('button')}
+          onClick={onDossierSignup}
         />
       )}
       {onNotifications && (

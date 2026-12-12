@@ -6,7 +6,6 @@ const NOW = new Date('2026-12-05T10:00:00Z');
 const TOPIC = DOSSIER_TOPIC_KEYS[0];
 const noConsent = { consent: null };
 const currentConsent = { consent: { version: TOPICS_CONSENT_VERSION } };
-const preNoteConsent = { consent: { version: '2026-11-13' } };
 
 function plan(
   input: Partial<Parameters<typeof planTopicsWrite>[0]>,
@@ -75,7 +74,7 @@ describe('planTopicsWrite', () => {
   });
 
   it('keeps editing topics under a stored consent without re-stamping it', () => {
-    const result = plan({ topics: [TOPIC] }, preNoteConsent);
+    const result = plan({ topics: [TOPIC] }, currentConsent);
     expect(result).toEqual({
       ok: true,
       write: {
@@ -87,16 +86,7 @@ describe('planTopicsWrite', () => {
     });
   });
 
-  it('refuses a note under a consent whose text did not name it', () => {
-    expect(
-      plan({ topics: [TOPIC], note: 'Raumfahrt' }, preNoteConsent),
-    ).toEqual({
-      ok: false,
-      error: 'consent_required',
-    });
-  });
-
-  it('accepts a note under a consent that names it', () => {
+  it('accepts a note under a stored consent', () => {
     expect(plan({ note: 'Raumfahrt' }, currentConsent).ok).toBe(true);
   });
 

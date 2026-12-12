@@ -940,9 +940,11 @@ export function DatenschutzEn() {
         <strong>Email address and double opt-in:</strong> We store your email
         address, the chosen parliaments, the time of sign-up and of
         confirmation, and the version of the consent text. You only receive the
-        dossier after you have clicked the link in our confirmation email. When
-        you unsubscribe, we delete your email address from the mailing list and
-        your chosen topics.
+        dossier after you have clicked the link in our confirmation email. The
+        link is valid for 48 hours. If you do not confirm your sign-up, we
+        delete your email address and your chosen topics seven days after the
+        link has expired. When you unsubscribe, we delete your email address
+        from the mailing list and your chosen topics.
       </p>
       <p>
         <strong>Topics:</strong> The topics you choose for your dossier may

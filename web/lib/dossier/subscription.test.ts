@@ -2,6 +2,7 @@ import { describe, expect, it } from 'bun:test';
 import {
   DOSSIER_TOPICS_NOTE_MAX,
   consentCoversNote,
+  isConfirmExpired,
   isDossierSubscribed,
   needsTopicsConsent,
   normalizeDossierNote,
@@ -36,10 +37,52 @@ describe('dossier selections', () => {
   });
 
   it('treats only a live or pending subscription as subscribed', () => {
-    expect(isDossierSubscribed({ status: 'pending' })).toBe(true);
-    expect(isDossierSubscribed({ status: 'paused' })).toBe(true);
-    expect(isDossierSubscribed({ status: 'unsubscribed' })).toBe(false);
-    expect(isDossierSubscribed(null)).toBe(false);
+    const now = new Date('2026-12-12T12:00:00Z');
+    const later = new Date('2026-12-13T12:00:00Z');
+    expect(
+      isDossierSubscribed(
+        { status: 'pending', confirm_expires_at: later },
+        now,
+      ),
+    ).toBe(true);
+    expect(
+      isDossierSubscribed({ status: 'paused', confirm_expires_at: null }, now),
+    ).toBe(true);
+    expect(
+      isDossierSubscribed(
+        { status: 'unsubscribed', confirm_expires_at: null },
+        now,
+      ),
+    ).toBe(false);
+    expect(isDossierSubscribed(null, now)).toBe(false);
+  });
+
+  it('stops counting a pending address once its link expired', () => {
+    const expiry = new Date('2026-12-12T12:00:00Z');
+    const pending = { status: 'pending', confirm_expires_at: expiry } as const;
+    expect(isDossierSubscribed(pending, new Date('2026-12-12T11:59:59Z'))).toBe(
+      true,
+    );
+    expect(isDossierSubscribed(pending, new Date('2026-12-12T12:00:01Z'))).toBe(
+      false,
+    );
+    expect(isConfirmExpired(pending, new Date('2026-12-12T12:00:01Z'))).toBe(
+      true,
+    );
+  });
+
+  it('treats a pending address without an expiry as expired', () => {
+    const now = new Date('2026-12-12T12:00:00Z');
+    expect(
+      isDossierSubscribed({ status: 'pending', confirm_expires_at: null }, now),
+    ).toBe(false);
+  });
+
+  it('never treats a confirmed address as expired', () => {
+    const now = new Date('2026-12-12T12:00:00Z');
+    expect(
+      isConfirmExpired({ status: 'active', confirm_expires_at: null }, now),
+    ).toBe(false);
   });
 
   it('stores a trimmed note and nothing for a blank one', () => {

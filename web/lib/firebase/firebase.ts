@@ -650,6 +650,9 @@ function toDossierSubscription(
       firestoreTimestampToDate(data.requested_at as Timestamp | null) ?? null,
     confirmed_at:
       firestoreTimestampToDate(data.confirmed_at as Timestamp | null) ?? null,
+    confirm_expires_at:
+      firestoreTimestampToDate(data.confirm_expires_at as Timestamp | null) ??
+      null,
   };
 }
 

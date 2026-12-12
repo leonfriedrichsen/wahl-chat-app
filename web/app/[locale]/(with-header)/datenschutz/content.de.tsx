@@ -1000,8 +1000,10 @@ export function DatenschutzDe() {
         E-Mail-Adresse, die gewählten Parlamente, den Zeitpunkt der Anmeldung
         und der Bestätigung sowie die Version des Einwilligungstextes. Erst
         nachdem Sie den Link in unserer Bestätigungs-E-Mail angeklickt haben,
-        erhalten Sie das Dossier. Mit der Abmeldung löschen wir Ihre
-        E-Mail-Adresse aus dem Verteiler und Ihre gewählten Themen.
+        erhalten Sie das Dossier. Der Link ist 48 Stunden gültig. Bestätigen Sie
+        Ihre Anmeldung nicht, löschen wir Ihre E-Mail-Adresse und Ihre gewählten
+        Themen sieben Tage nach Ablauf des Links. Mit der Abmeldung löschen wir
+        Ihre E-Mail-Adresse aus dem Verteiler und Ihre gewählten Themen.
       </p>
       <p>
         <strong>Themen:</strong> Die Themen, die Sie für Ihr Dossier wählen,

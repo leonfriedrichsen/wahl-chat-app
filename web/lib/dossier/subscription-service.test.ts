@@ -6,6 +6,7 @@ import {
   type StoredSubscription,
   type SubscriptionStore,
   confirmSubscription,
+  isUnconfirmedPastRetention,
   setPaused,
   startSubscription,
   unsubscribe,
@@ -298,5 +299,39 @@ describe('the confirm mail', () => {
     for (const text of [request.subject, request.textContent]) {
       expect(text).not.toMatch(/Gesundheit|Klima|Migration|Bundestag/);
     }
+  });
+});
+
+describe('retention of unconfirmed addresses', () => {
+  const DAY = 24 * 60 * 60 * 1000;
+
+  it('keeps a pending address until a week after its link expired', async () => {
+    const { store } = await subscribe();
+    const stored = store.docs.get('u1');
+    if (!stored?.confirm_expires_at) {
+      throw new Error('no pending subscription stored');
+    }
+    const expiry = stored.confirm_expires_at.getTime();
+
+    expect(isUnconfirmedPastRetention(stored, new Date(expiry + DAY))).toBe(
+      false,
+    );
+    expect(
+      isUnconfirmedPastRetention(stored, new Date(expiry + 7 * DAY + 1)),
+    ).toBe(true);
+  });
+
+  it('never deletes a confirmed address', async () => {
+    const { store, sent } = await subscribe();
+    await confirmSubscription(
+      { token: tokenFrom(sent[0]) },
+      { store, now: later(1000) },
+    );
+    const stored = store.docs.get('u1');
+    if (!stored) {
+      throw new Error('subscription missing');
+    }
+
+    expect(isUnconfirmedPastRetention(stored, later(365 * DAY))).toBe(false);
   });
 });

@@ -7,6 +7,8 @@ import {
   type DossierStatus,
   EMAIL_CONSENT_VERSION,
   RESEND_MIN_GAP_MS,
+  UNCONFIRMED_RETENTION_MS,
+  isConfirmExpired,
   parseDossierParliaments,
 } from './subscription';
 
@@ -228,4 +230,17 @@ export async function unsubscribe(
     await deps.forgetTopics(input.caller.uid);
   }
   return result;
+}
+
+/** Whether the retention cron deletes this subscription: an address that was
+ * never confirmed and whose link expired more than the retention window ago.
+ * Confirmed, paused and unsubscribed docs are never touched. */
+export function isUnconfirmedPastRetention(
+  subscription: Pick<StoredSubscription, 'status' | 'confirm_expires_at'>,
+  now: Date,
+): boolean {
+  return isConfirmExpired(
+    subscription,
+    new Date(now.getTime() - UNCONFIRMED_RETENTION_MS),
+  );
 }

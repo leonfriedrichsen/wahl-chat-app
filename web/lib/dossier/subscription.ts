@@ -19,6 +19,8 @@ export type DossierSubscription = {
   parliaments: DigestParliamentId[];
   requested_at: Date | null;
   confirmed_at: Date | null;
+  /** Set only while the address waits for its double opt-in. */
+  confirm_expires_at: Date | null;
 };
 
 /** The parliaments a dossier can follow: those the feed covers. A Landtag
@@ -55,6 +57,11 @@ const NOTE_CONSENT_SINCE = '2026-12-05';
 export const EMAIL_CONSENT_VERSION = '2026-11-13';
 
 export const CONFIRM_TOKEN_TTL_MS = 48 * 60 * 60 * 1000;
+/** How long an unconfirmed address is kept after its link expired. A late
+ * click in that time still says "expired" instead of "not found"; after it
+ * the retention cron deletes the address, since nobody ever agreed to
+ * receive mail at it. */
+export const UNCONFIRMED_RETENTION_MS = 7 * 24 * 60 * 60 * 1000;
 /** A resend sooner than this is refused, so the confirm button cannot be
  * used to flood someone's inbox. */
 export const RESEND_MIN_GAP_MS = 60 * 1000;
@@ -126,13 +133,36 @@ export function consentCoversNote(
   return !!consent && consent.version >= NOTE_CONSENT_SINCE;
 }
 
-/** Whether the person has an email dossier running or on its way. */
-export function isDossierSubscribed(
-  subscription: Pick<DossierSubscription, 'status'> | null | undefined,
+/** A pending address whose confirm link can no longer be used: it will
+ * never be confirmed, so it is neither subscribed nor worth keeping. A
+ * pending doc without an expiry is treated as expired too, since no link
+ * could confirm it. */
+export function isConfirmExpired(
+  subscription: Pick<DossierSubscription, 'status' | 'confirm_expires_at'>,
+  now: Date,
 ): boolean {
   return (
-    subscription?.status === 'active' ||
-    subscription?.status === 'pending' ||
-    subscription?.status === 'paused'
+    subscription.status === 'pending' &&
+    (!subscription.confirm_expires_at ||
+      subscription.confirm_expires_at.getTime() < now.getTime())
   );
+}
+
+/** Whether the person has an email dossier running or on its way. A pending
+ * address only counts while its confirm link still works; after that the
+ * reader is offered the dossier again. */
+export function isDossierSubscribed(
+  subscription:
+    | Pick<DossierSubscription, 'status' | 'confirm_expires_at'>
+    | null
+    | undefined,
+  now: Date = new Date(),
+): boolean {
+  if (!subscription) {
+    return false;
+  }
+  if (subscription.status === 'pending') {
+    return !isConfirmExpired(subscription, now);
+  }
+  return subscription.status === 'active' || subscription.status === 'paused';
 }

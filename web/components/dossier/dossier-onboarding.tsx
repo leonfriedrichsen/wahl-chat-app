@@ -10,7 +10,6 @@ import type { FeedKind } from '@/lib/daily/filter';
 import {
   CHOOSE_PARLIAMENTS,
   DEFAULT_DOSSIER_PARLIAMENTS,
-  LANDTAGE_NOTE,
   needsTopicsConsent,
   normalizeDossierNote,
   parseDossierKinds,
@@ -22,11 +21,12 @@ import {
 import type { DigestParliamentId } from '@/lib/firebase/firebase.types';
 import { cn } from '@/lib/utils';
 import { ChevronLeftIcon, MailCheckIcon, MailIcon } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import { type ReactNode, useState } from 'react';
 import { toast } from 'sonner';
 import {
   runTopicsAction,
-  toastDossierError,
+  useDossierErrors,
   withIdToken,
 } from './dossier-client';
 import {
@@ -63,6 +63,7 @@ function StepLayout({
   primary: ReactNode;
   onBack?: () => void;
 }) {
+  const t = useTranslations('dossier.onboarding');
   const index = STEPS.indexOf(step);
   return (
     <div className="flex flex-col gap-6 p-4 md:p-0">
@@ -84,7 +85,7 @@ function StepLayout({
               {index + 1}/{STEPS.length}
             </span>
             <span className="sr-only">
-              Schritt {index + 1} von {STEPS.length}
+              {t('step', { current: index + 1, total: STEPS.length })}
             </span>
           </span>
         </div>
@@ -105,7 +106,7 @@ function StepLayout({
             onClick={onBack}
           >
             <ChevronLeftIcon className="size-4" aria-hidden />
-            Zurück
+            {t('back')}
           </Button>
         )}
         <div className="flex-1">{primary}</div>
@@ -121,6 +122,8 @@ function StepLayout({
  */
 function DossierOnboarding({ onDone }: { onDone: () => void }) {
   const { user, refreshUser } = useAnonymousAuth();
+  const t = useTranslations('dossier');
+  const errors = useDossierErrors();
   const [step, setStep] = useState<Step>(STEPS[0]);
   const [parliaments, setParliaments] = useState<DigestParliamentId[]>(
     DEFAULT_DOSSIER_PARLIAMENTS,
@@ -154,7 +157,7 @@ function DossierOnboarding({ onDone }: { onDone: () => void }) {
       setStep('email');
     } catch (error) {
       console.error('Could not save dossier topics', error);
-      toast.error('Deine Themen konnten nicht gespeichert werden.');
+      toast.error(t('onboarding.topicsSaveFailed'));
     } finally {
       setBusy(false);
     }
@@ -167,13 +170,13 @@ function DossierOnboarding({ onDone }: { onDone: () => void }) {
     );
     setBusy(false);
     if (!result.ok) {
-      toastDossierError(result);
+      errors.toast(result);
       return;
     }
     if (result.status === 'pending') {
       setStep('sent');
     } else {
-      toast.success('Deine Auswahl ist gespeichert.');
+      toast.success(t('onboarding.selectionSaved'));
       onDone();
     }
   };
@@ -184,8 +187,8 @@ function DossierOnboarding({ onDone }: { onDone: () => void }) {
     return (
       <StepLayout
         step={step}
-        title="Welche Parlamente?"
-        description="Nach jeder Sitzungswoche bekommst du eine kurze E-Mail. Dein Dossier liegt dann auf wahl.chat bereit."
+        title={t('onboarding.parliaments.title')}
+        description={t('onboarding.parliaments.description')}
         primary={
           <Button
             type="button"
@@ -193,7 +196,7 @@ function DossierOnboarding({ onDone }: { onDone: () => void }) {
             disabled={parliaments.length === 0}
             onClick={() => setStep('topics')}
           >
-            Weiter
+            {t('onboarding.next')}
           </Button>
         }
       >
@@ -206,11 +209,11 @@ function DossierOnboarding({ onDone }: { onDone: () => void }) {
     return (
       <StepLayout
         step={step}
-        title="Welche Themen interessieren dich?"
+        title={t('onboarding.topics.title')}
         description={
           CHOOSE_PARLIAMENTS
-            ? 'Wähle deine Themen oder bleib bei allen. Du kannst es jederzeit ändern.'
-            : `Nach jeder Sitzungswoche des Bundestags zeigt dir dein Dossier die Debatten und Abstimmungen zu deinen Themen. Wähle welche oder bleib bei allen. ${LANDTAGE_NOTE}`
+            ? t('onboarding.topics.descriptionChoose')
+            : `${t('onboarding.topics.descriptionBundestag')} ${t('landtageNote')}`
         }
         onBack={CHOOSE_PARLIAMENTS ? () => setStep('parliaments') : undefined}
         primary={
@@ -220,7 +223,7 @@ function DossierOnboarding({ onDone }: { onDone: () => void }) {
             disabled={busy || (consentNeeded && !topicsConsent)}
             onClick={saveTopics}
           >
-            Weiter
+            {t('onboarding.next')}
           </Button>
         }
       >
@@ -244,8 +247,8 @@ function DossierOnboarding({ onDone }: { onDone: () => void }) {
     return (
       <StepLayout
         step={step}
-        title="E-Mail bestätigen"
-        description="Wir schicken dir einen Link. Erst wenn du darauf klickst, bekommst du das Dossier."
+        title={t('onboarding.email.title')}
+        description={t('onboarding.email.description')}
         onBack={() => setStep('topics')}
         primary={
           <Button
@@ -254,7 +257,7 @@ function DossierOnboarding({ onDone }: { onDone: () => void }) {
             disabled={busy}
             onClick={sendConfirmMail}
           >
-            Link senden
+            {t('onboarding.email.send')}
           </Button>
         }
       >
@@ -269,10 +272,7 @@ function DossierOnboarding({ onDone }: { onDone: () => void }) {
             </span>
           </div>
           <p className="text-xs leading-relaxed text-muted-foreground">
-            Mit dem Klick willigst du ein, dass wir dir nach Sitzungswochen der
-            gewählten Parlamente eine E-Mail schicken. Sie nennt keine Themen,
-            die kennt nur wahl.chat. Abmelden kannst du dich jederzeit in den
-            Einstellungen.
+            {t('onboarding.email.consent')}
           </p>
         </div>
       </StepLayout>
@@ -286,20 +286,22 @@ function DossierOnboarding({ onDone }: { onDone: () => void }) {
       </span>
       <div className="flex flex-col gap-2">
         <ResponsiveDialogTitle className="text-center text-2xl font-extrabold tracking-tight">
-          Schau in dein Postfach
+          {t('onboarding.sent.title')}
         </ResponsiveDialogTitle>
         <ResponsiveDialogDescription className="text-center text-[15px] leading-snug text-muted-foreground">
-          Wir haben dir einen Link an{' '}
-          <span className="break-all font-semibold text-foreground">
-            {user?.email}
-          </span>{' '}
-          geschickt. Klick darauf, um dein Dossier zu starten. Der Link ist 48
-          Stunden gültig.
+          {t.rich('onboarding.sent.description', {
+            email: user?.email ?? '',
+            address: (chunks) => (
+              <span className="break-all font-semibold text-foreground">
+                {chunks}
+              </span>
+            ),
+          })}
         </ResponsiveDialogDescription>
       </div>
       <div className="flex w-full flex-col gap-2 pt-2">
         <Button type="button" className={primaryClass} onClick={onDone}>
-          Fertig
+          {t('onboarding.sent.done')}
         </Button>
         <Button
           type="button"
@@ -308,7 +310,7 @@ function DossierOnboarding({ onDone }: { onDone: () => void }) {
           disabled={busy}
           onClick={sendConfirmMail}
         >
-          Keine E-Mail bekommen? Erneut senden
+          {t('onboarding.sent.resend')}
         </Button>
       </div>
     </div>

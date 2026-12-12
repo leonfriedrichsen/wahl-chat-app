@@ -6,6 +6,7 @@ import common from './common.json';
 import context from './context.json';
 import disclaimer from './disclaimer.json';
 import donate from './donate.json';
+import dossier from './dossier.json';
 import errors from './errors.json';
 import feed from './feed.json';
 import footer from './footer.json';
@@ -40,6 +41,7 @@ const messages = {
   common,
   context,
   donate,
+  dossier,
   errors,
   feed,
   footer,

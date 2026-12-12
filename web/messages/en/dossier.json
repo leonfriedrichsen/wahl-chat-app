@@ -1,0 +1,109 @@
+{
+  "title": "Dossier",
+  "landtageNote": "The state parliaments will follow.",
+  "parliaments": {
+    "bundestag": "Bundestag",
+    "landtag_st": "Saxony-Anhalt state parliament",
+    "landtag_bw": "Baden-Württemberg state parliament"
+  },
+  "errors": {
+    "unauthenticated": "Please sign in first.",
+    "invalid": "This selection is not possible.",
+    "too_soon": "We only just sent you an email. Please try again in a minute.",
+    "send_failed": "That didn't work. Please try again in a few minutes.",
+    "not_found": "This link is no longer valid.",
+    "expired": "This link has expired.",
+    "retry": "That didn't work. Please try again."
+  },
+  "pickers": {
+    "noteLabel": "What else would you like to be kept up to date on?",
+    "notePlaceholder": "A topic that's missing here, or a question on your mind",
+    "noteHint": "Optional. Helps us see which topics we don't cover yet.",
+    "topicsConsent": "I consent to wahl.chat storing the topics I choose, in order to show me matching content from parliament, and my optional free text, in order to learn which topics are missing. Both may allow conclusions about political views. They stay with wahl.chat and are not passed on to our email provider. I can withdraw this consent at any time in the settings. More in the <link>privacy policy</link>."
+  },
+  "onboarding": {
+    "step": "Step {current} of {total}",
+    "back": "Back",
+    "next": "Next",
+    "topicsSaveFailed": "Your topics could not be saved.",
+    "selectionSaved": "Your selection has been saved.",
+    "parliaments": {
+      "title": "Which parliaments?",
+      "description": "After every sitting week you get a short email. Your dossier is then waiting for you on wahl.chat."
+    },
+    "topics": {
+      "title": "Which topics interest you?",
+      "descriptionChoose": "Choose your topics or stick with all of them. You can change this at any time.",
+      "descriptionBundestag": "After every sitting week of the Bundestag, your dossier shows you the debates and votes on your topics. Pick some or stick with all of them."
+    },
+    "email": {
+      "title": "Confirm your email",
+      "description": "We'll send you a link. You only get the dossier once you click it.",
+      "send": "Send link",
+      "consent": "By clicking, you agree that we send you an email after sitting weeks of the chosen parliaments. It names no topics; only wahl.chat knows those. You can unsubscribe at any time in the settings."
+    },
+    "sent": {
+      "title": "Check your inbox",
+      "description": "We sent a link to <address>{email}</address>. Click it to start your dossier. The link is valid for 48 hours.",
+      "done": "Done",
+      "resend": "No email? Send it again"
+    }
+  },
+  "settings": {
+    "metaTitle": "Dossier settings",
+    "signInPrompt": "Sign in to set up or change your dossier.",
+    "signIn": "Sign in",
+    "status": {
+      "pending": "Please confirm your email address. We sent a link to <strong>{email}</strong>.",
+      "active": "You get an email at <strong>{email}</strong> after every sitting week.",
+      "paused": "Paused. We won't send anything to <strong>{email}</strong> for now."
+    },
+    "email": {
+      "title": "Email",
+      "resend": "Resend email",
+      "resent": "We sent you the email again.",
+      "pause": "Pause",
+      "paused": "Your dossier is paused.",
+      "resume": "Resume",
+      "resumed": "Your dossier is running again.",
+      "unsubscribe": "Unsubscribe",
+      "unsubscribeTitle": "Unsubscribe from the dossier?",
+      "unsubscribeDescription": "We will delete your email address from the mailing list and your chosen topics. If you want the dossier again later, you set it up anew.",
+      "cancel": "Cancel",
+      "unsubscribed": "You are unsubscribed. Your address and topics have been deleted."
+    },
+    "parliaments": {
+      "title": "Parliaments",
+      "descriptionChoose": "You get an email after the sitting weeks of these parliaments.",
+      "descriptionSingle": "{parliament}."
+    },
+    "content": {
+      "title": "What your dossier shows",
+      "description": "Your topics stay with wahl.chat and never appear in an email.",
+      "withdraw": "You can <delete>delete</delete> your topics at any time, which also withdraws your consent. They are also deleted when you unsubscribe."
+    },
+    "unsaved": "Unsaved changes",
+    "discard": "Discard",
+    "save": "Save",
+    "saved": "Your changes have been saved.",
+    "topicsDeleted": "Your topics have been deleted.",
+    "topicsDeletedStillSubscribed": "Your topics have been deleted. You will keep getting the emails.",
+    "notSetUp": "You haven't set up a dossier yet. Choose parliaments and topics, and you'll get a short email after every sitting week.",
+    "setUp": "Set up dossier",
+    "leftoverTopics": "Topics from an earlier setup are still stored.",
+    "deleteTopics": "Delete topics"
+  },
+  "confirm": {
+    "title": "Confirm dossier",
+    "confirmed": "Your email address is confirmed. You'll get your first dossier after the next sitting week.",
+    "toSettings": "Go to settings",
+    "errorHint": "You can have a new email sent to you in the settings.",
+    "prompt": "Confirm that you want to get an email from wahl.chat after sitting weeks.",
+    "submit": "Confirm subscription"
+  },
+  "ready": {
+    "title": "Your dossier is ready.",
+    "description": "Choose your topics and you're in.",
+    "action": "Set up"
+  }
+}

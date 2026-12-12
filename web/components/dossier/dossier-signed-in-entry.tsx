@@ -9,6 +9,7 @@ import {
 import WeeklySignupButton from '@/components/daily/weekly-signup-button';
 import { isDossierSubscribed } from '@/lib/dossier/subscription';
 import { dismissDossierOnboarding } from '@/lib/firebase/firebase';
+import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import DossierOnboarding from './dossier-onboarding';
@@ -29,6 +30,7 @@ import { useDossierSubscription } from './use-dossier-subscription';
  */
 function DossierSignedInEntry() {
   const { user } = useAnonymousAuth();
+  const t = useTranslations('dossier.ready');
   const signedIn = !!user && !user.isAnonymous;
   const { subscription, loaded } = useDossierSubscription(
     signedIn ? user.uid : undefined,
@@ -50,11 +52,11 @@ function DossierSignedInEntry() {
       dismissDossierOnboarding(uid).catch((error) =>
         console.error('Could not record the dismissed dossier toast', error),
       );
-    toast('Dein Dossier ist startklar.', {
-      description: 'Wähl deine Themen, dann bist du dabei.',
+    toast(t('title'), {
+      description: t('description'),
       duration: 15_000,
       action: {
-        label: 'Einrichten',
+        label: t('action'),
         onClick: () => {
           remember();
           setIsOpen(true);
@@ -64,7 +66,7 @@ function DossierSignedInEntry() {
       // back on the next visit.
       onDismiss: remember,
     });
-  }, [offer, fromWaitlist, uid]);
+  }, [offer, fromWaitlist, uid, t]);
 
   // Stays mounted while open: confirming the mail flips the subscription to
   // pending, which would otherwise unmount the dialog mid-step.

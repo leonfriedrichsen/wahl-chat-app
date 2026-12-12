@@ -4,8 +4,9 @@ import { Button } from '@/components/ui/button';
 import { Link } from '@/i18n/navigation';
 import { confirmDossierSubscription } from '@/lib/dossier/subscription-actions';
 import { CircleCheckIcon } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
-import { dossierErrorMessage } from './dossier-client';
+import { useDossierErrors } from './dossier-client';
 
 /**
  * The page the confirm mail links to. Confirming takes a click rather than
@@ -20,6 +21,8 @@ function ConfirmDossier({ token }: { token: string }) {
   const [busy, setBusy] = useState(false);
   const [confirmed, setConfirmed] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const t = useTranslations('dossier');
+  const errors = useDossierErrors();
 
   const confirm = async () => {
     setBusy(true);
@@ -29,53 +32,46 @@ function ConfirmDossier({ token }: { token: string }) {
         setConfirmed(true);
         return;
       }
-      setError(dossierErrorMessage(result));
+      setError(errors.message(result));
     } catch (failure) {
       console.error('Could not confirm the dossier', failure);
-      setError('Das hat nicht geklappt. Bitte versuche es noch einmal.');
+      setError(t('errors.retry'));
     }
     setBusy(false);
   };
 
   return (
     <div className="flex flex-col gap-4 pt-8">
-      <h1 className="text-2xl font-bold">Dossier bestätigen</h1>
+      <h1 className="text-2xl font-bold">{t('confirm.title')}</h1>
       {confirmed ? (
         <>
           <div className="flex items-start gap-3 rounded-lg bg-muted p-4 text-sm">
             <CircleCheckIcon className="mt-0.5 size-5 shrink-0" aria-hidden />
-            <p>
-              Deine E-Mail-Adresse ist bestätigt. Nach der nächsten
-              Sitzungswoche bekommst du dein erstes Dossier.
-            </p>
+            <p>{t('confirm.confirmed')}</p>
           </div>
           <Button asChild variant="outline" className="self-start">
-            <Link href="/einstellungen/dossier">Zu den Einstellungen</Link>
+            <Link href="/einstellungen/dossier">{t('confirm.toSettings')}</Link>
           </Button>
         </>
       ) : error ? (
         <>
           <p className="text-muted-foreground">
-            {error} In den Einstellungen kannst du dir eine neue E-Mail schicken
-            lassen.
+            {error} {t('confirm.errorHint')}
           </p>
           <Button asChild className="self-start">
-            <Link href="/einstellungen/dossier">Zu den Einstellungen</Link>
+            <Link href="/einstellungen/dossier">{t('confirm.toSettings')}</Link>
           </Button>
         </>
       ) : (
         <>
-          <p className="text-muted-foreground">
-            Bestätige, dass du nach Sitzungswochen eine E-Mail von wahl.chat
-            bekommen möchtest.
-          </p>
+          <p className="text-muted-foreground">{t('confirm.prompt')}</p>
           <Button
             type="button"
             className="self-start"
             disabled={busy || !token}
             onClick={confirm}
           >
-            Anmeldung bestätigen
+            {t('confirm.submit')}
           </Button>
         </>
       )}

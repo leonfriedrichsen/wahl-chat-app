@@ -926,6 +926,64 @@ export function DatenschutzEn() {
           purpose.
         </li>
       </ul>
+      <h2 id="dossier">Dossier after Sitting Weeks</h2>
+      <p>
+        Signed-in users can set up a dossier. After every sitting week of the
+        chosen parliaments, we send a short email pointing to the dossier on
+        wahl.chat. This email is the same for all recipients of a parliament and
+        names no topics.
+      </p>
+      <p>
+        <strong>Email address and double opt-in:</strong> We store your email
+        address, the chosen parliaments, the time of sign-up and of
+        confirmation, and the version of the consent text. You only receive the
+        dossier after you have clicked the link in our confirmation email. When
+        you unsubscribe, we delete your email address from the mailing list and
+        your chosen topics.
+      </p>
+      <p>
+        <strong>Topics:</strong> The topics you choose for your dossier may
+        allow conclusions about your political views (special categories of
+        personal data, Art. 9 GDPR). We store them only with your explicit
+        consent, separately from your email address and solely to show you
+        matching content on wahl.chat. They are not transmitted to our email
+        service provider. You can withdraw your consent at any time in the
+        dossier settings; your topics are then deleted. If you choose “All
+        topics”, we store no topics.
+      </p>
+      <p>
+        <strong>Content:</strong> Whether your dossier shows debates, votes or
+        both is stored with your account. This choice allows no conclusions
+        about political views and therefore needs no separate consent. It is
+        deleted when you unsubscribe.
+      </p>
+      <p>
+        <strong>Free text on topics:</strong> Below the topics you can
+        voluntarily state what else interests you. We read this text to learn
+        which topics we do not cover yet and to develop the dossier further. It
+        may also allow conclusions about your political views and, like your
+        topics, is stored only with your explicit consent, separately from your
+        email address, is not transmitted to third parties, and is deleted when
+        you withdraw your consent or unsubscribe. You can change or clear it at
+        any time in the dossier settings.
+      </p>
+      <p>
+        <strong>Email service provider:</strong> We use Brevo (Sendinblue SAS,
+        106 boulevard Haussmann, 75008 Paris, France) for sending, under a data
+        processing agreement. Brevo receives your email address and the text of
+        each email.
+      </p>
+      <ul className="m-elements">
+        <li>
+          <strong>Legal bases:</strong> Consent (Art. 6 (1) sentence 1 lit. a)
+          GDPR); for the topics, explicit consent (Art. 9 (2) lit. a) GDPR).
+        </li>
+        <li>
+          <strong>Withdrawal:</strong> Unsubscribing and deleting the topics is
+          possible at any time in the dossier settings, without affecting the
+          lawfulness of the processing carried out before the withdrawal.
+        </li>
+      </ul>
       <h2 id="m638">
         Promotional Communication via Email, Post, Fax or Telephone
       </h2>

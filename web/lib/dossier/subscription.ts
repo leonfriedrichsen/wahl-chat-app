@@ -25,18 +25,13 @@ export type DossierSubscription = {
  * joins when the feed takes it in (`in_feed` in the ingestion's
  * `feed/parliaments.py`); until then none is listed, not even as "coming",
  * because all sixteen are coming and the onboarding says so in one line. */
-export const DOSSIER_PARLIAMENTS: {
-  id: DigestParliamentId;
-  label: string;
-}[] = [{ id: 'bundestag', label: 'Bundestag' }];
+export const DOSSIER_PARLIAMENTS: DigestParliamentId[] = ['bundestag'];
 
 /** With a single parliament there is nothing to choose, so the onboarding
  * skips the step and the settings only name it. */
 export const CHOOSE_PARLIAMENTS = DOSSIER_PARLIAMENTS.length > 1;
 
-export const DEFAULT_DOSSIER_PARLIAMENTS = DOSSIER_PARLIAMENTS.map((p) => p.id);
-
-export const LANDTAGE_NOTE = 'Die Landtage folgen.';
+export const DEFAULT_DOSSIER_PARLIAMENTS = [...DOSSIER_PARLIAMENTS];
 
 /** `other` is the feed's bucket for items no topic fits; nobody subscribes
  * to it. */

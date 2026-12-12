@@ -167,10 +167,11 @@ export function TopicsNote({
   disabled?: boolean;
 }) {
   const id = useId();
+  const t = useTranslations('dossier.pickers');
   return (
     <div className="flex flex-col gap-1.5">
       <label htmlFor={id} className="text-sm font-medium">
-        Worüber würdest du sonst noch gerne informiert werden?
+        {t('noteLabel')}
       </label>
       <Textarea
         id={id}
@@ -179,12 +180,10 @@ export function TopicsNote({
         maxLength={DOSSIER_TOPICS_NOTE_MAX}
         disabled={disabled}
         rows={2}
-        placeholder="Ein Thema, das hier fehlt, oder eine Frage, die dich beschäftigt"
+        placeholder={t('notePlaceholder')}
         className="min-h-[64px] resize-none"
       />
-      <p className="text-xs text-muted-foreground">
-        Freiwillig. Hilft uns zu sehen, welche Themen wir noch nicht abdecken.
-      </p>
+      <p className="text-xs text-muted-foreground">{t('noteHint')}</p>
     </div>
   );
 }
@@ -198,21 +197,22 @@ export function ParliamentPicker({
   onChange: (parliaments: DigestParliamentId[]) => void;
   disabled?: boolean;
 }) {
+  const t = useTranslations('dossier.parliaments');
   return (
     <div className="flex flex-wrap gap-2">
       {DOSSIER_PARLIAMENTS.map((parliament) => {
-        const active = value.includes(parliament.id);
+        const active = value.includes(parliament);
         return (
           <button
-            key={parliament.id}
+            key={parliament}
             type="button"
             aria-pressed={active}
             disabled={disabled}
-            onClick={() => onChange(toggle(value, parliament.id))}
+            onClick={() => onChange(toggle(value, parliament))}
             className={cn(CHIP, active ? CHIP_ON : CHIP_OFF)}
           >
             {active && <CheckIcon className="size-3.5" aria-hidden />}
-            {parliament.label}
+            {t(parliament)}
           </button>
         );
       })}
@@ -232,6 +232,7 @@ export function TopicsConsent({
   disabled?: boolean;
 }) {
   const id = useId();
+  const t = useTranslations('dossier.pickers');
   return (
     <div className="flex items-start gap-3 rounded-lg bg-muted p-3">
       <Checkbox
@@ -242,16 +243,13 @@ export function TopicsConsent({
         className="mt-0.5"
       />
       <label htmlFor={id} className="text-xs leading-relaxed">
-        Ich willige ein, dass wahl.chat meine gewählten Themen speichert, um mir
-        dazu passende Inhalte aus dem Parlament zu zeigen, und meinen
-        freiwilligen Freitext, um zu erfahren, welche Themen noch fehlen. Beides
-        kann Rückschlüsse auf politische Ansichten zulassen. Es bleibt bei
-        wahl.chat und geht nicht an unseren E-Mail-Dienstleister. Ich kann die
-        Einwilligung jederzeit in den Einstellungen widerrufen. Mehr in der{' '}
-        <Link href="/datenschutz" target="_blank" className="underline">
-          Datenschutzerklärung
-        </Link>
-        .
+        {t.rich('topicsConsent', {
+          link: (chunks) => (
+            <Link href="/datenschutz" target="_blank" className="underline">
+              {chunks}
+            </Link>
+          ),
+        })}
       </label>
     </div>
   );

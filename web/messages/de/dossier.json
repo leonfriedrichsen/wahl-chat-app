@@ -1,0 +1,109 @@
+{
+  "title": "Dossier",
+  "landtageNote": "Die Landtage folgen.",
+  "parliaments": {
+    "bundestag": "Bundestag",
+    "landtag_st": "Landtag Sachsen-Anhalt",
+    "landtag_bw": "Landtag Baden-Württemberg"
+  },
+  "errors": {
+    "unauthenticated": "Bitte melde dich zuerst an.",
+    "invalid": "Diese Auswahl ist nicht möglich.",
+    "too_soon": "Wir haben dir gerade erst eine E-Mail geschickt. Versuch es in einer Minute noch einmal.",
+    "send_failed": "Das hat nicht geklappt. Bitte versuche es in ein paar Minuten noch einmal.",
+    "not_found": "Dieser Link ist nicht mehr gültig.",
+    "expired": "Dieser Link ist abgelaufen.",
+    "retry": "Das hat nicht geklappt. Bitte versuche es noch einmal."
+  },
+  "pickers": {
+    "noteLabel": "Worüber würdest du sonst noch gerne informiert werden?",
+    "notePlaceholder": "Ein Thema, das hier fehlt, oder eine Frage, die dich beschäftigt",
+    "noteHint": "Freiwillig. Hilft uns zu sehen, welche Themen wir noch nicht abdecken.",
+    "topicsConsent": "Ich willige ein, dass wahl.chat meine gewählten Themen speichert, um mir dazu passende Inhalte aus dem Parlament zu zeigen, und meinen freiwilligen Freitext, um zu erfahren, welche Themen noch fehlen. Beides kann Rückschlüsse auf politische Ansichten zulassen. Es bleibt bei wahl.chat und geht nicht an unseren E-Mail-Dienstleister. Ich kann die Einwilligung jederzeit in den Einstellungen widerrufen. Mehr in der <link>Datenschutzerklärung</link>."
+  },
+  "onboarding": {
+    "step": "Schritt {current} von {total}",
+    "back": "Zurück",
+    "next": "Weiter",
+    "topicsSaveFailed": "Deine Themen konnten nicht gespeichert werden.",
+    "selectionSaved": "Deine Auswahl ist gespeichert.",
+    "parliaments": {
+      "title": "Welche Parlamente?",
+      "description": "Nach jeder Sitzungswoche bekommst du eine kurze E-Mail. Dein Dossier liegt dann auf wahl.chat bereit."
+    },
+    "topics": {
+      "title": "Welche Themen interessieren dich?",
+      "descriptionChoose": "Wähle deine Themen oder bleib bei allen. Du kannst es jederzeit ändern.",
+      "descriptionBundestag": "Nach jeder Sitzungswoche des Bundestags zeigt dir dein Dossier die Debatten und Abstimmungen zu deinen Themen. Wähle welche oder bleib bei allen."
+    },
+    "email": {
+      "title": "E-Mail bestätigen",
+      "description": "Wir schicken dir einen Link. Erst wenn du darauf klickst, bekommst du das Dossier.",
+      "send": "Link senden",
+      "consent": "Mit dem Klick willigst du ein, dass wir dir nach Sitzungswochen der gewählten Parlamente eine E-Mail schicken. Sie nennt keine Themen, die kennt nur wahl.chat. Abmelden kannst du dich jederzeit in den Einstellungen."
+    },
+    "sent": {
+      "title": "Schau in dein Postfach",
+      "description": "Wir haben dir einen Link an <address>{email}</address> geschickt. Klick darauf, um dein Dossier zu starten. Der Link ist 48 Stunden gültig.",
+      "done": "Fertig",
+      "resend": "Keine E-Mail bekommen? Erneut senden"
+    }
+  },
+  "settings": {
+    "metaTitle": "Dossier-Einstellungen",
+    "signInPrompt": "Melde dich an, um dein Dossier einzurichten oder zu ändern.",
+    "signIn": "Anmelden",
+    "status": {
+      "pending": "Bitte bestätige deine E-Mail-Adresse. Wir haben dir einen Link an <strong>{email}</strong> geschickt.",
+      "active": "Du bekommst nach jeder Sitzungswoche eine E-Mail an <strong>{email}</strong>.",
+      "paused": "Pausiert. Wir schicken vorerst nichts an <strong>{email}</strong>."
+    },
+    "email": {
+      "title": "E-Mail",
+      "resend": "E-Mail erneut senden",
+      "resent": "Wir haben dir die E-Mail noch einmal geschickt.",
+      "pause": "Pausieren",
+      "paused": "Dein Dossier ist pausiert.",
+      "resume": "Fortsetzen",
+      "resumed": "Dein Dossier läuft wieder.",
+      "unsubscribe": "Abmelden",
+      "unsubscribeTitle": "Vom Dossier abmelden?",
+      "unsubscribeDescription": "Wir löschen deine E-Mail-Adresse aus dem Verteiler und deine gewählten Themen. Wenn du das Dossier später wieder möchtest, richtest du es neu ein.",
+      "cancel": "Abbrechen",
+      "unsubscribed": "Du bist abgemeldet. Deine Adresse und Themen sind gelöscht."
+    },
+    "parliaments": {
+      "title": "Parlamente",
+      "descriptionChoose": "Nach den Sitzungswochen dieser Parlamente bekommst du eine E-Mail.",
+      "descriptionSingle": "{parliament}."
+    },
+    "content": {
+      "title": "Was dein Dossier zeigt",
+      "description": "Deine Themen bleiben bei wahl.chat und stehen nie in einer E-Mail.",
+      "withdraw": "Du kannst deine Themen jederzeit <delete>löschen</delete>, damit nimmst du auch deine Einwilligung zurück. Beim Abmelden werden sie ebenfalls gelöscht."
+    },
+    "unsaved": "Ungespeicherte Änderungen",
+    "discard": "Verwerfen",
+    "save": "Speichern",
+    "saved": "Deine Änderungen sind gespeichert.",
+    "topicsDeleted": "Deine Themen sind gelöscht.",
+    "topicsDeletedStillSubscribed": "Deine Themen sind gelöscht. Die E-Mails bekommst du weiter.",
+    "notSetUp": "Du hast noch kein Dossier eingerichtet. Wähle Parlamente und Themen, dann bekommst du nach jeder Sitzungswoche eine kurze E-Mail.",
+    "setUp": "Dossier einrichten",
+    "leftoverTopics": "Von einer früheren Einrichtung sind noch Themen gespeichert.",
+    "deleteTopics": "Themen löschen"
+  },
+  "confirm": {
+    "title": "Dossier bestätigen",
+    "confirmed": "Deine E-Mail-Adresse ist bestätigt. Nach der nächsten Sitzungswoche bekommst du dein erstes Dossier.",
+    "toSettings": "Zu den Einstellungen",
+    "errorHint": "In den Einstellungen kannst du dir eine neue E-Mail schicken lassen.",
+    "prompt": "Bestätige, dass du nach Sitzungswochen eine E-Mail von wahl.chat bekommen möchtest.",
+    "submit": "Anmeldung bestätigen"
+  },
+  "ready": {
+    "title": "Dein Dossier ist startklar.",
+    "description": "Wähl deine Themen, dann bist du dabei.",
+    "action": "Einrichten"
+  }
+}

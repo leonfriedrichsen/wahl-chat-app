@@ -21,8 +21,8 @@ import { Button } from '@/components/ui/button';
 import type { FeedKind } from '@/lib/daily/filter';
 import {
   CHOOSE_PARLIAMENTS,
+  DEFAULT_DOSSIER_PARLIAMENTS,
   type DossierSubscription,
-  LANDTAGE_NOTE,
   consentCoversNote,
   isDossierSubscribed,
   normalizeDossierNote,
@@ -37,11 +37,12 @@ import {
   updateDossierParliaments,
 } from '@/lib/dossier/subscription-actions';
 import type { DigestParliamentId } from '@/lib/firebase/firebase.types';
+import { useTranslations } from 'next-intl';
 import { type ReactNode, useState } from 'react';
 import { toast } from 'sonner';
 import {
   runTopicsAction,
-  toastDossierError,
+  useDossierErrors,
   withIdToken,
 } from './dossier-client';
 import DossierOnboarding from './dossier-onboarding';
@@ -76,29 +77,6 @@ function Section({
   );
 }
 
-const STATUS_TEXT: Record<
-  Exclude<DossierSubscription['status'], 'unsubscribed'>,
-  (email: string | null) => ReactNode
-> = {
-  pending: (email) => (
-    <>
-      Bitte bestätige deine E-Mail-Adresse. Wir haben dir einen Link an{' '}
-      <strong>{email}</strong> geschickt.
-    </>
-  ),
-  active: (email) => (
-    <>
-      Du bekommst nach jeder Sitzungswoche eine E-Mail an{' '}
-      <strong>{email}</strong>.
-    </>
-  ),
-  paused: (email) => (
-    <>
-      Pausiert. Wir schicken vorerst nichts an <strong>{email}</strong>.
-    </>
-  ),
-};
-
 function sameSet<T>(a: T[], b: T[]): boolean {
   return a.length === b.length && a.every((v) => b.includes(v));
 }
@@ -109,6 +87,8 @@ function EmailSection({
   subscription: DossierSubscription;
 }) {
   const { refreshUser } = useAnonymousAuth();
+  const t = useTranslations('dossier.settings');
+  const errors = useDossierErrors();
   const [busy, setBusy] = useState(false);
 
   if (subscription.status === 'unsubscribed') {
@@ -126,14 +106,17 @@ function EmailSection({
     if (result.ok) {
       toast.success(success);
     } else {
-      toastDossierError(result);
+      errors.toast(result);
     }
   };
 
   return (
     <Section
-      title="E-Mail"
-      description={STATUS_TEXT[subscription.status](subscription.email)}
+      title={t('email.title')}
+      description={t.rich(`status.${subscription.status}`, {
+        email: subscription.email ?? '',
+        strong: (chunks) => <strong>{chunks}</strong>,
+      })}
     >
       <div className="flex flex-wrap gap-2">
         {subscription.status === 'pending' && (
@@ -145,11 +128,11 @@ function EmailSection({
               run(
                 (idToken) =>
                   startDossierSubscription(idToken, subscription.parliaments),
-                'Wir haben dir die E-Mail noch einmal geschickt.',
+                t('email.resent'),
               )
             }
           >
-            E-Mail erneut senden
+            {t('email.resend')}
           </Button>
         )}
         {subscription.status === 'active' && (
@@ -160,11 +143,11 @@ function EmailSection({
             onClick={() =>
               run(
                 (idToken) => setDossierPaused(idToken, true),
-                'Dein Dossier ist pausiert.',
+                t('email.paused'),
               )
             }
           >
-            Pausieren
+            {t('email.pause')}
           </Button>
         )}
         {subscription.status === 'paused' && (
@@ -175,11 +158,11 @@ function EmailSection({
             onClick={() =>
               run(
                 (idToken) => setDossierPaused(idToken, false),
-                'Dein Dossier läuft wieder.',
+                t('email.resumed'),
               )
             }
           >
-            Fortsetzen
+            {t('email.resume')}
           </Button>
         )}
         {/* Asked first: it deletes the address and the topics, which no
@@ -187,32 +170,27 @@ function EmailSection({
         <AlertDialog>
           <AlertDialogTrigger asChild>
             <Button type="button" variant="ghost" disabled={busy}>
-              Abmelden
+              {t('email.unsubscribe')}
             </Button>
           </AlertDialogTrigger>
           <AlertDialogContent>
             <AlertDialogHeader>
-              <AlertDialogTitle>Vom Dossier abmelden?</AlertDialogTitle>
+              <AlertDialogTitle>{t('email.unsubscribeTitle')}</AlertDialogTitle>
               <AlertDialogDescription>
-                Wir löschen deine E-Mail-Adresse aus dem Verteiler und deine
-                gewählten Themen. Wenn du das Dossier später wieder möchtest,
-                richtest du es neu ein.
+                {t('email.unsubscribeDescription')}
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
-              <AlertDialogCancel>Abbrechen</AlertDialogCancel>
+              <AlertDialogCancel>{t('email.cancel')}</AlertDialogCancel>
               <AlertDialogAction
                 onClick={async () => {
-                  await run(
-                    unsubscribeDossier,
-                    'Du bist abgemeldet. Deine Adresse und Themen sind gelöscht.',
-                  );
+                  await run(unsubscribeDossier, t('email.unsubscribed'));
                   // The server deleted the topics; the page must not keep
                   // showing them.
                   await refreshUser();
                 }}
               >
-                Abmelden
+                {t('email.unsubscribe')}
               </AlertDialogAction>
             </AlertDialogFooter>
           </AlertDialogContent>
@@ -235,6 +213,8 @@ function PreferencesForm({
   subscription: DossierSubscription;
 }) {
   const { user, refreshUser } = useAnonymousAuth();
+  const t = useTranslations('dossier');
+  const errors = useDossierErrors();
   const savedParliaments = subscription.parliaments;
   const savedTopics = user?.dossier_topics ?? [];
   const savedNote = user?.dossier_topics_note ?? null;
@@ -293,7 +273,7 @@ function PreferencesForm({
           updateDossierParliaments(idToken, parliaments),
         );
         if (!result.ok) {
-          toastDossierError(result);
+          errors.toast(result);
           return;
         }
       }
@@ -309,10 +289,10 @@ function PreferencesForm({
         await refreshUser();
       }
       reset();
-      toast.success('Deine Änderungen sind gespeichert.');
+      toast.success(t('settings.saved'));
     } catch (error) {
       console.error('Could not save dossier settings', error);
-      toast.error('Das hat nicht geklappt. Bitte versuche es noch einmal.');
+      toast.error(t('errors.retry'));
     } finally {
       setBusy(false);
     }
@@ -327,12 +307,10 @@ function PreferencesForm({
       await runTopicsAction(deleteDossierTopics);
       await refreshUser();
       reset();
-      toast.success(
-        'Deine Themen sind gelöscht. Die E-Mails bekommst du weiter.',
-      );
+      toast.success(t('settings.topicsDeletedStillSubscribed'));
     } catch (error) {
       console.error('Could not delete dossier topics', error);
-      toast.error('Das hat nicht geklappt. Bitte versuche es noch einmal.');
+      toast.error(t('errors.retry'));
     } finally {
       setBusy(false);
     }
@@ -341,11 +319,13 @@ function PreferencesForm({
   return (
     <>
       <Section
-        title="Parlamente"
+        title={t('settings.parliaments.title')}
         description={
           CHOOSE_PARLIAMENTS
-            ? 'Nach den Sitzungswochen dieser Parlamente bekommst du eine E-Mail.'
-            : `Bundestag. ${LANDTAGE_NOTE}`
+            ? t('settings.parliaments.descriptionChoose')
+            : `${t('settings.parliaments.descriptionSingle', {
+                parliament: t(`parliaments.${DEFAULT_DOSSIER_PARLIAMENTS[0]}`),
+              })} ${t('landtageNote')}`
         }
       >
         {CHOOSE_PARLIAMENTS && (
@@ -358,24 +338,25 @@ function PreferencesForm({
       </Section>
 
       <Section
-        title="Was dein Dossier zeigt"
+        title={t('settings.content.title')}
         description={
           <>
-            Deine Themen bleiben bei wahl.chat und stehen nie in einer E-Mail.
+            {t('settings.content.description')}
             {hasConsent && (
               <>
                 {' '}
-                Du kannst deine Themen jederzeit{' '}
-                <button
-                  type="button"
-                  className="underline underline-offset-2 hover:text-foreground disabled:opacity-50"
-                  disabled={busy}
-                  onClick={withdraw}
-                >
-                  löschen
-                </button>
-                , damit nimmst du auch deine Einwilligung zurück. Beim Abmelden
-                werden sie ebenfalls gelöscht.
+                {t.rich('settings.content.withdraw', {
+                  delete: (chunks) => (
+                    <button
+                      type="button"
+                      className="underline underline-offset-2 hover:text-foreground disabled:opacity-50"
+                      disabled={busy}
+                      onClick={withdraw}
+                    >
+                      {chunks}
+                    </button>
+                  ),
+                })}
               </>
             )}
           </>
@@ -396,13 +377,13 @@ function PreferencesForm({
       {dirty && (
         <div className="sticky bottom-0 -mx-4 flex items-center justify-end gap-2 border-t border-border bg-background px-4 py-3 md:mx-0 md:px-0">
           <span className="mr-auto text-sm text-muted-foreground">
-            Ungespeicherte Änderungen
+            {t('settings.unsaved')}
           </span>
           <Button type="button" variant="ghost" disabled={busy} onClick={reset}>
-            Verwerfen
+            {t('settings.discard')}
           </Button>
           <Button type="button" disabled={!canSave} onClick={save}>
-            Speichern
+            {t('settings.save')}
           </Button>
         </div>
       )}
@@ -417,6 +398,7 @@ function PreferencesForm({
  */
 function NotSetUp({ onStart }: { onStart: () => void }) {
   const { user, refreshUser } = useAnonymousAuth();
+  const t = useTranslations('dossier');
   const [busy, setBusy] = useState(false);
 
   const deleteLeftoverTopics = async () => {
@@ -427,10 +409,10 @@ function NotSetUp({ onStart }: { onStart: () => void }) {
     try {
       await runTopicsAction(deleteDossierTopics);
       await refreshUser();
-      toast.success('Deine Themen sind gelöscht.');
+      toast.success(t('settings.topicsDeleted'));
     } catch (error) {
       console.error('Could not delete dossier topics', error);
-      toast.error('Das hat nicht geklappt. Bitte versuche es noch einmal.');
+      toast.error(t('errors.retry'));
     } finally {
       setBusy(false);
     }
@@ -438,16 +420,13 @@ function NotSetUp({ onStart }: { onStart: () => void }) {
 
   return (
     <div className="flex flex-col gap-4 rounded-lg border border-border p-5">
-      <p className="text-[15px] leading-snug">
-        Du hast noch kein Dossier eingerichtet. Wähle Parlamente und Themen,
-        dann bekommst du nach jeder Sitzungswoche eine kurze E-Mail.
-      </p>
+      <p className="text-[15px] leading-snug">{t('settings.notSetUp')}</p>
       <Button type="button" className="self-start" onClick={onStart}>
-        Dossier einrichten
+        {t('settings.setUp')}
       </Button>
       {user?.dossier_topics_consent && (
         <p className="text-xs text-muted-foreground">
-          Von einer früheren Einrichtung sind noch Themen gespeichert.{' '}
+          {t('settings.leftoverTopics')}{' '}
           <Button
             type="button"
             variant="link"
@@ -455,7 +434,7 @@ function NotSetUp({ onStart }: { onStart: () => void }) {
             disabled={busy}
             onClick={deleteLeftoverTopics}
           >
-            Themen löschen
+            {t('settings.deleteTopics')}
           </Button>
         </p>
       )}
@@ -471,6 +450,7 @@ function DossierSettings() {
     signedIn ? user.uid : undefined,
   );
   const [onboarding, setOnboarding] = useState(false);
+  const t = useTranslations('dossier');
 
   if (loading && !user) {
     return null;
@@ -479,13 +459,13 @@ function DossierSettings() {
   if (!signedIn) {
     return (
       <div className="flex flex-col gap-4 pt-8">
-        <h1 className="text-2xl font-bold">Dossier</h1>
-        <p className="text-muted-foreground">
-          Melde dich an, um dein Dossier einzurichten oder zu ändern.
-        </p>
+        <h1 className="text-2xl font-bold">{t('title')}</h1>
+        <p className="text-muted-foreground">{t('settings.signInPrompt')}</p>
         <LoginButton
           purpose="briefings"
-          noUserChildren={<Button className="self-start">Anmelden</Button>}
+          noUserChildren={
+            <Button className="self-start">{t('settings.signIn')}</Button>
+          }
         />
       </div>
     );
@@ -493,7 +473,7 @@ function DossierSettings() {
 
   return (
     <div className="flex flex-col gap-6 pt-8">
-      <h1 className="text-2xl font-bold">Dossier</h1>
+      <h1 className="text-2xl font-bold">{t('title')}</h1>
       {loaded &&
         (subscription && isDossierSubscribed(subscription) ? (
           <>

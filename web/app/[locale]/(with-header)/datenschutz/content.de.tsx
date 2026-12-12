@@ -985,6 +985,9 @@ export function DatenschutzDe() {
           Kontaktmöglichkeiten, vorzugswürdig E-Mail, hierzu nutzen.
         </li>
       </ul>
+      {/* Legal review: this section covers Art. 9 data (the dossier topics
+          and the free-text note) and must be reviewed before it ships, and
+          again after every change. Keep content.en.tsx in step with it. */}
       <h2 id="dossier">Dossier nach Sitzungswochen</h2>
       <p>
         Angemeldete Nutzer können ein Dossier einrichten. Nach jeder

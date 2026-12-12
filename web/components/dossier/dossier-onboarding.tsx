@@ -272,6 +272,7 @@ function DossierOnboarding({ onDone }: { onDone: () => void }) {
             </span>
           </div>
           <p className="text-xs leading-relaxed text-muted-foreground">
+            {/* Legal review: email consent text; see EMAIL_CONSENT_VERSION. */}
             {t('onboarding.email.consent')}
           </p>
         </div>

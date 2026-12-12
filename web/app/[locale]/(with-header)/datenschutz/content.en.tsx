@@ -926,6 +926,9 @@ export function DatenschutzEn() {
           purpose.
         </li>
       </ul>
+      {/* Legal review: courtesy translation of the German dossier section,
+          which alone is binding. It must be reviewed before it ships and after
+          every change, and must say exactly what content.de.tsx says. */}
       <h2 id="dossier">Dossier after Sitting Weeks</h2>
       <p>
         Signed-in users can set up a dossier. After every sitting week of the

@@ -243,6 +243,7 @@ export function TopicsConsent({
         className="mt-0.5"
       />
       <label htmlFor={id} className="text-xs leading-relaxed">
+        {/* Legal review: Art. 9 consent text; see TOPICS_CONSENT_VERSION. */}
         {t.rich('topicsConsent', {
           link: (chunks) => (
             <Link href="/datenschutz" target="_blank" className="underline">

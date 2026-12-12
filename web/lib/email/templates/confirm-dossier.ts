@@ -1,7 +1,10 @@
 import type { OutgoingMail } from '@/lib/email/brevo';
 
 /** The double opt-in mail. It names no topic and no parliament: what the
- * reader picked stays on our side, and the text is the same for everyone. */
+ * reader picked stays on our side, and the text is the same for everyone.
+ *
+ * Legal review: this mail is part of the double opt-in the privacy policy
+ * describes (`/datenschutz#dossier`). Have changes to its text reviewed. */
 export function confirmDossierMail(
   to: string,
   confirmUrl: string,

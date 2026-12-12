@@ -40,7 +40,13 @@ export const DOSSIER_TOPIC_KEYS = DAILY_TOPIC_KEYS.filter(
 );
 
 /** Bumped whenever the consent wording changes, so each stored consent says
- * which text the person agreed to. */
+ * which text the person agreed to.
+ *
+ * Legal review: the consent texts are `dossier.topicsConsent` (Art. 9
+ * explicit consent) and `dossier.onboarding.email.consent` (double opt-in) in
+ * `messages/{de,en}/dossier.json`, plus the `#dossier` section of
+ * `/datenschutz`. Have every change to them reviewed before it ships, and bump
+ * the matching version here when the wording changes. */
 export const TOPICS_CONSENT_VERSION = '2026-12-05';
 /** The first topics consent text that names the free-text note; an older
  * consent covers the chips only. Versions are ISO dates, so they compare as

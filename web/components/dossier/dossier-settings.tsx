@@ -345,6 +345,8 @@ function PreferencesForm({
             {hasConsent && (
               <>
                 {' '}
+                {/* Legal review: tells the reader how to withdraw the Art. 9
+                    consent, so it must match the privacy policy. */}
                 {t.rich('settings.content.withdraw', {
                   delete: (chunks) => (
                     <button

@@ -2,11 +2,13 @@ import type { FeedKind } from '@/lib/daily/filter';
 import {
   DOSSIER_KINDS,
   DOSSIER_TOPICS_NOTE_MAX,
+  type DossierStatus,
   TOPICS_CONSENT_VERSION,
   consentCoversNote,
   normalizeDossierNote,
   parseDossierTopics,
 } from './subscription';
+import type { DossierError, DossierResult } from './subscription-service';
 
 export type TopicsConsent = { at: Date; version: string };
 
@@ -88,4 +90,52 @@ export function planTopicsWrite(
     return { ok: false, error: 'consent_required' };
   }
   return { ok: true, write: { topics, note, kinds, consent: null } };
+}
+
+export type TopicsInput = Parameters<typeof planTopicsWrite>[0];
+
+export type StartWithTopicsResult =
+  | { ok: true; status: DossierStatus; topicsSaved: boolean }
+  | { ok: false; error: DossierError | TopicsError };
+
+/**
+ * The onboarding's last step: starts the double opt-in and only then stores
+ * the topics. Topics are Art. 9 data and serve nothing without a dossier, so
+ * a reader who stops before „Link senden", or whose mail cannot be sent,
+ * leaves none behind. The choice is checked first, so a mail never goes out
+ * for a choice that would then be refused. A failed topics write after the
+ * mail is reported, not undone: the address is pending either way, and the
+ * reader can set the topics in the settings.
+ */
+export async function startWithTopics(
+  input: TopicsInput,
+  deps: {
+    storedConsent: () => Promise<{ version: string } | null>;
+    start: () => Promise<DossierResult>;
+    saveTopics: () => Promise<{ ok: true } | { ok: false; error: string }>;
+    now: Date;
+  },
+): Promise<StartWithTopicsResult> {
+  const check = planTopicsWrite(
+    input,
+    { consent: await deps.storedConsent() },
+    deps.now,
+  );
+  if (!check.ok) {
+    return check;
+  }
+  const started = await deps.start();
+  if (!started.ok) {
+    return started;
+  }
+  try {
+    const saved = await deps.saveTopics();
+    if (!saved.ok) {
+      console.error('Dossier topics refused after the opt-in', saved.error);
+    }
+    return { ok: true, status: started.status, topicsSaved: saved.ok };
+  } catch (error) {
+    console.error('Could not save dossier topics after the opt-in', error);
+    return { ok: true, status: started.status, topicsSaved: false };
+  }
 }

@@ -14,21 +14,15 @@ import {
   normalizeDossierNote,
   parseDossierKinds,
 } from '@/lib/dossier/subscription';
-import {
-  saveDossierTopics,
-  startDossierSubscription,
-} from '@/lib/dossier/subscription-actions';
+import { startDossier } from '@/lib/dossier/subscription-actions';
 import type { DigestParliamentId } from '@/lib/firebase/firebase.types';
 import { cn } from '@/lib/utils';
+import { getAuth } from 'firebase/auth';
 import { ChevronLeftIcon, MailCheckIcon, MailIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { type ReactNode, useState } from 'react';
 import { toast } from 'sonner';
-import {
-  runTopicsAction,
-  useDossierErrors,
-  withIdToken,
-} from './dossier-client';
+import { useDossierErrors } from './dossier-client';
 import {
   KindPicker,
   ParliamentPicker,
@@ -137,47 +131,47 @@ function DossierOnboarding({ onDone }: { onDone: () => void }) {
   const [busy, setBusy] = useState(false);
   const consentNeeded = needsTopicsConsent(topics, note);
 
-  const uid = user?.uid;
-
-  const saveTopics = async () => {
-    if (!uid) {
-      return;
-    }
-    setBusy(true);
-    try {
-      await runTopicsAction((idToken) =>
-        saveDossierTopics(idToken, {
-          topics,
-          note: normalizeDossierNote(note),
-          kinds,
-          consentGiven: consentNeeded && topicsConsent,
-        }),
-      );
-      await refreshUser();
-      setStep('email');
-    } catch (error) {
-      console.error('Could not save dossier topics', error);
-      toast.error(t('onboarding.topicsSaveFailed'));
-    } finally {
-      setBusy(false);
-    }
-  };
-
+  // Topics are stored only with the confirm mail, never on „Weiter": a reader
+  // who stops before „Link senden" must leave no Art. 9 data behind.
   const sendConfirmMail = async () => {
     setBusy(true);
-    const result = await withIdToken((idToken) =>
-      startDossierSubscription(idToken, parliaments),
-    );
-    setBusy(false);
-    if (!result.ok) {
-      errors.toast(result);
-      return;
-    }
-    if (result.status === 'pending') {
-      setStep('sent');
-    } else {
-      toast.success(t('onboarding.selectionSaved'));
-      onDone();
+    try {
+      const idToken = await getAuth().currentUser?.getIdToken();
+      if (!idToken) {
+        errors.toast({ ok: false, error: 'unauthenticated' });
+        return;
+      }
+      const result = await startDossier(idToken, {
+        parliaments,
+        topics,
+        note: normalizeDossierNote(note),
+        kinds,
+        consentGiven: consentNeeded && topicsConsent,
+      });
+      if (!result.ok) {
+        if (result.error === 'consent_required') {
+          toast.error(t('onboarding.topicsSaveFailed'));
+          setStep('topics');
+        } else {
+          errors.toast({ ok: false, error: result.error });
+        }
+        return;
+      }
+      if (!result.topicsSaved) {
+        toast.error(t('onboarding.topicsSaveFailed'));
+      }
+      await refreshUser();
+      if (result.status === 'pending') {
+        setStep('sent');
+      } else {
+        toast.success(t('onboarding.selectionSaved'));
+        onDone();
+      }
+    } catch (error) {
+      console.error('Could not start the dossier', error);
+      errors.toast({ ok: false, error: 'send_failed' });
+    } finally {
+      setBusy(false);
     }
   };
 
@@ -220,8 +214,8 @@ function DossierOnboarding({ onDone }: { onDone: () => void }) {
           <Button
             type="button"
             className={primaryClass}
-            disabled={busy || (consentNeeded && !topicsConsent)}
-            onClick={saveTopics}
+            disabled={consentNeeded && !topicsConsent}
+            onClick={() => setStep('email')}
           >
             {t('onboarding.next')}
           </Button>

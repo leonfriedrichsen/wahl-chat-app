@@ -9,6 +9,7 @@ import {
   Timestamp,
 } from 'firebase-admin/firestore';
 import { forgottenTopicsFields } from './forget-topics';
+import { isDossierSubscribed } from './subscription';
 import {
   type Caller,
   type DossierResult,
@@ -20,7 +21,13 @@ import {
   unsubscribe,
   updateParliaments,
 } from './subscription-service';
-import { type TopicsError, planTopicsWrite } from './topics-service';
+import {
+  type StartWithTopicsResult,
+  type TopicsError,
+  type TopicsInput,
+  planTopicsWrite,
+  startWithTopics,
+} from './topics-service';
 
 const COLLECTION = 'dossier_subscriptions';
 
@@ -147,37 +154,29 @@ export async function unsubscribeDossier(
 
 export type TopicsResult =
   | { ok: true }
-  | { ok: false; error: TopicsError | 'unauthenticated' };
+  | { ok: false; error: TopicsError | 'not_subscribed' | 'unauthenticated' };
 
-/** Stores the reader's topics, note and kinds. Only the server writes these
+function storedConsentOf(data: DocumentData | undefined) {
+  const stored = data?.dossier_topics_consent;
+  return stored && typeof stored.version === 'string'
+    ? { version: stored.version }
+    : null;
+}
+
+/** Writes the reader's topics, note and kinds. Only the server writes these
  * fields (the Firestore rules refuse clients), so a consent on the doc is
  * proof the reader gave it: it is stamped here, never sent by the client. */
-export async function saveDossierTopics(
-  idToken: string,
-  input: {
-    topics: string[];
-    note: string | null;
-    kinds: string[];
-    consentGiven: boolean;
-  },
-): Promise<TopicsResult> {
-  const caller = await callerFrom(idToken);
-  if (!caller || caller.anonymous) {
-    return { ok: false, error: 'unauthenticated' };
-  }
-  const ref = getAdminDb().collection('users').doc(caller.uid);
+function writeTopics(
+  uid: string,
+  input: TopicsInput,
+): Promise<{ ok: true } | { ok: false; error: TopicsError }> {
+  const ref = getAdminDb().collection('users').doc(uid);
   // A transaction, so a withdrawal in another tab cannot slip in between
   // reading the consent and writing topics under it.
   return getAdminDb().runTransaction(async (tx) => {
-    const stored = (await tx.get(ref)).data()?.dossier_topics_consent;
     const plan = planTopicsWrite(
       input,
-      {
-        consent:
-          stored && typeof stored.version === 'string'
-            ? { version: stored.version }
-            : null,
-      },
+      { consent: storedConsentOf((await tx.get(ref)).data()) },
       new Date(),
     );
     if (!plan.ok) {
@@ -200,6 +199,53 @@ export async function saveDossierTopics(
       { merge: true },
     );
     return { ok: true } as const;
+  });
+}
+
+/** Changes the topics of an existing dossier. Without one there is nothing
+ * the topics would serve, so they are refused: a new dossier stores them
+ * through `startDossier`, together with the confirm mail. */
+export async function saveDossierTopics(
+  idToken: string,
+  input: TopicsInput,
+): Promise<TopicsResult> {
+  const caller = await callerFrom(idToken);
+  if (!caller || caller.anonymous) {
+    return { ok: false, error: 'unauthenticated' };
+  }
+  if (!isDossierSubscribed(await firestoreStore.get(caller.uid))) {
+    return { ok: false, error: 'not_subscribed' };
+  }
+  return writeTopics(caller.uid, input);
+}
+
+/** The onboarding's „Link senden": starts the double opt-in and stores the
+ * chosen topics only once the confirm mail went out. */
+export async function startDossier(
+  idToken: string,
+  input: TopicsInput & { parliaments: string[] },
+): Promise<StartWithTopicsResult> {
+  const caller = await callerFrom(idToken);
+  if (!caller || caller.anonymous) {
+    return { ok: false, error: 'unauthenticated' };
+  }
+  const { parliaments, ...topics } = input;
+  return startWithTopics(topics, {
+    storedConsent: async () =>
+      storedConsentOf(
+        (await getAdminDb().collection('users').doc(caller.uid).get()).data(),
+      ),
+    start: () =>
+      startSubscription(
+        { caller, parliaments },
+        {
+          ...deps(),
+          sendMail: sendMailViaBrevo,
+          siteUrl: process.env.SITE_URL ?? 'https://wahl.chat',
+        },
+      ),
+    saveTopics: () => writeTopics(caller.uid, topics),
+    now: new Date(),
   });
 }
 

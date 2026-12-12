@@ -10,7 +10,6 @@ import {
   setPaused,
   startSubscription,
   unsubscribe,
-  updateParliaments,
 } from './subscription-service';
 
 function memoryStore(): SubscriptionStore & {
@@ -25,6 +24,16 @@ function memoryStore(): SubscriptionStore & {
     },
     delete: async (uid) => {
       docs.delete(uid);
+    },
+    // Synchronous between read and write, like a transaction.
+    update: async (uid, change) => {
+      const { next, value } = change(docs.get(uid) ?? null);
+      if (next === null) {
+        docs.delete(uid);
+      } else if (next) {
+        docs.set(uid, next);
+      }
+      return value;
     },
     findByTokenHash: async (hash) => {
       for (const [uid, data] of docs) {
@@ -161,6 +170,66 @@ describe('starting a subscription', () => {
     ).toEqual({ ok: true, status: 'active' });
   });
 
+  it('sends one mail when two requests arrive at once', async () => {
+    const store = memoryStore();
+    const sent: OutgoingMail[] = [];
+    const deps = {
+      store,
+      now: T0,
+      siteUrl: 'https://wahl.chat',
+      sendMail: async (mail: OutgoingMail) => {
+        sent.push(mail);
+      },
+    };
+    const input = { caller: reader, parliaments: ['bundestag'] };
+
+    const results = await Promise.all([
+      startSubscription(input, deps),
+      startSubscription(input, deps),
+    ]);
+    expect(results).toContainEqual({ ok: true, status: 'pending' });
+    expect(results).toContainEqual({ ok: false, error: 'too_soon' });
+    expect(sent).toHaveLength(1);
+  });
+
+  it('does not undo a newer request when its own mail fails', async () => {
+    const store = memoryStore();
+    const sent: OutgoingMail[] = [];
+    let newer: Promise<unknown> = Promise.resolve();
+    const failing = await startSubscription(
+      { caller: reader, parliaments: ['bundestag'] },
+      {
+        store,
+        now: T0,
+        siteUrl: 'https://wahl.chat',
+        sendMail: async () => {
+          // A later request, past the resend gap, lands while this mail is
+          // still being sent.
+          newer = startSubscription(
+            { caller: reader, parliaments: ['bundestag'] },
+            {
+              store,
+              now: later(120_000),
+              siteUrl: 'https://wahl.chat',
+              sendMail: async (mail) => {
+                sent.push(mail);
+              },
+            },
+          );
+          await newer;
+          throw new Error('provider down');
+        },
+      },
+    );
+    expect(failing).toEqual({ ok: false, error: 'send_failed' });
+    expect(
+      await confirmSubscription(
+        { token: tokenFrom(sent[0]) },
+        { store, now: later(130_000) },
+      ),
+    ).toEqual({ ok: true, status: 'active' });
+  });
+
   it('only updates the parliaments of a confirmed subscription', async () => {
     const { store, sent } = await subscribe();
     await confirmSubscription(
@@ -235,16 +304,6 @@ describe('managing a subscription', () => {
       ok: true,
       status: 'active',
     });
-  });
-
-  it('refuses parliaments outside the allowlist', async () => {
-    const { store } = await subscribe();
-    expect(
-      await updateParliaments(
-        { caller: reader, parliaments: ['landtag_xx'] },
-        { store, now: T0 },
-      ),
-    ).toEqual({ ok: false, error: 'invalid' });
   });
 
   it('forgets the address and the topics on unsubscribe', async () => {

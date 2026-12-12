@@ -9,7 +9,7 @@ import {
   Timestamp,
 } from 'firebase-admin/firestore';
 import { forgottenTopicsFields } from './forget-topics';
-import { isDossierSubscribed } from './subscription';
+import { type SettingsChange, planSettingsSave } from './settings-service';
 import {
   type Caller,
   type DossierResult,
@@ -19,12 +19,12 @@ import {
   setPaused,
   startSubscription,
   unsubscribe,
-  updateParliaments,
 } from './subscription-service';
 import {
   type StartWithTopicsResult,
   type TopicsError,
   type TopicsInput,
+  type TopicsWrite,
   planTopicsWrite,
   startWithTopics,
 } from './topics-service';
@@ -62,6 +62,19 @@ const firestoreStore: SubscriptionStore = {
   },
   async delete(uid) {
     await getAdminDb().collection(COLLECTION).doc(uid).delete();
+  },
+  update(uid, change) {
+    const ref = getAdminDb().collection(COLLECTION).doc(uid);
+    return getAdminDb().runTransaction(async (tx) => {
+      const data = (await tx.get(ref)).data();
+      const { next, value } = change(data ? fromFirestore(data) : null);
+      if (next === null) {
+        tx.delete(ref);
+      } else if (next) {
+        tx.set(ref, { ...next, updated_at: Timestamp.now() });
+      }
+      return value;
+    });
   },
   async findByTokenHash(hash) {
     const snapshot = await getAdminDb()
@@ -120,17 +133,6 @@ export async function confirmDossierSubscription(
   return confirmSubscription({ token }, deps());
 }
 
-export async function updateDossierParliaments(
-  idToken: string,
-  parliaments: string[],
-): Promise<DossierResult> {
-  const caller = await callerFrom(idToken);
-  if (!caller) {
-    return UNAUTHENTICATED;
-  }
-  return updateParliaments({ caller, parliaments }, deps());
-}
-
 export async function setDossierPaused(
   idToken: string,
   paused: boolean,
@@ -163,9 +165,25 @@ function storedConsentOf(data: DocumentData | undefined) {
     : null;
 }
 
-/** Writes the reader's topics, note and kinds. Only the server writes these
- * fields (the Firestore rules refuse clients), so a consent on the doc is
- * proof the reader gave it: it is stamped here, never sent by the client. */
+/** The `users/{uid}` fields for a planned topics write, merged into the doc.
+ * Only the server writes these fields (the Firestore rules refuse clients),
+ * so a consent on the doc is proof the reader gave it: it is stamped here,
+ * never sent by the client. */
+function topicsFields({ topics, note, kinds, consent }: TopicsWrite) {
+  return {
+    dossier_topics: topics,
+    dossier_kinds: kinds,
+    dossier_topics_note: note ?? FieldValue.delete(),
+    ...(consent && {
+      dossier_topics_consent: {
+        at: Timestamp.fromDate(consent.at),
+        version: consent.version,
+      },
+    }),
+  };
+}
+
+/** Writes the reader's topics, note and kinds. */
 function writeTopics(
   uid: string,
   input: TopicsInput,
@@ -182,41 +200,56 @@ function writeTopics(
     if (!plan.ok) {
       return plan;
     }
-    const { topics, note, kinds, consent } = plan.write;
-    tx.set(
-      ref,
-      {
-        dossier_topics: topics,
-        dossier_kinds: kinds,
-        dossier_topics_note: note ?? FieldValue.delete(),
-        ...(consent && {
-          dossier_topics_consent: {
-            at: Timestamp.fromDate(consent.at),
-            version: consent.version,
-          },
-        }),
-      },
-      { merge: true },
-    );
+    tx.set(ref, topicsFields(plan.write), { merge: true });
     return { ok: true } as const;
   });
 }
 
-/** Changes the topics of an existing dossier. Without one there is nothing
- * the topics would serve, so they are refused: a new dossier stores them
- * through `startDossier`, together with the confirm mail. */
-export async function saveDossierTopics(
+export type SettingsResult = TopicsResult;
+
+/** Saves the settings page: parliaments, topics, note and kinds of an
+ * existing dossier, in one transaction, so a refused or failed part never
+ * leaves the others half saved. Without a dossier there is nothing they would
+ * serve: a new dossier stores its topics through `startDossier`, together
+ * with the confirm mail. */
+export async function saveDossierSettings(
   idToken: string,
-  input: TopicsInput,
-): Promise<TopicsResult> {
+  change: { parliaments?: string[]; topics?: TopicsInput },
+): Promise<SettingsResult> {
   const caller = await callerFrom(idToken);
   if (!caller || caller.anonymous) {
     return { ok: false, error: 'unauthenticated' };
   }
-  if (!isDossierSubscribed(await firestoreStore.get(caller.uid))) {
-    return { ok: false, error: 'not_subscribed' };
-  }
-  return writeTopics(caller.uid, input);
+  const db = getAdminDb();
+  const subscriptionRef = db.collection(COLLECTION).doc(caller.uid);
+  const userRef = db.collection('users').doc(caller.uid);
+  // A transaction, so neither an unsubscribe nor a consent withdrawal in
+  // another tab can slip in between the checks and the writes.
+  return db.runTransaction(async (tx) => {
+    const [subscription, user] = await tx.getAll(subscriptionRef, userRef);
+    const stored = subscription.data();
+    const plan = planSettingsSave(
+      change satisfies SettingsChange,
+      {
+        subscription: stored ? fromFirestore(stored) : null,
+        topicsConsent: storedConsentOf(user.data()),
+      },
+      new Date(),
+    );
+    if (!plan.ok) {
+      return plan;
+    }
+    if (plan.parliaments) {
+      tx.update(subscriptionRef, {
+        parliaments: plan.parliaments,
+        updated_at: Timestamp.now(),
+      });
+    }
+    if (plan.topics) {
+      tx.set(userRef, topicsFields(plan.topics), { merge: true });
+    }
+    return { ok: true } as const;
+  });
 }
 
 /** The onboarding's „Link senden": starts the double opt-in and stores the

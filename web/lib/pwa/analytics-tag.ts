@@ -11,3 +11,20 @@ export function tagAppUrl(url: string): string {
   }
   return parsed.toString();
 }
+
+/** Query parameters that carry a secret and must never reach the analytics
+ * provider, such as the dossier confirm link's one-time token. */
+const SECRET_PARAMS = ['token'];
+
+/** `url` without its secret query parameters. */
+export function redactAnalyticsUrl(url: string): string {
+  const parsed = new URL(url);
+  const secret = SECRET_PARAMS.filter((name) => parsed.searchParams.has(name));
+  if (secret.length === 0) {
+    return url;
+  }
+  for (const name of secret) {
+    parsed.searchParams.delete(name);
+  }
+  return parsed.toString();
+}

@@ -32,6 +32,17 @@ export type SubscriptionStore = {
   get(uid: string): Promise<StoredSubscription | null>;
   set(uid: string, data: StoredSubscription): Promise<void>;
   delete(uid: string): Promise<void>;
+  /** Reads and writes one doc atomically, so two requests cannot both act on
+   * the same state. `change` returns the doc to write (null deletes it,
+   * undefined leaves it) and a value to hand back; it may run more than once,
+   * so it must not have side effects. */
+  update<T>(
+    uid: string,
+    change: (existing: StoredSubscription | null) => {
+      next?: StoredSubscription | null;
+      value: T;
+    },
+  ): Promise<T>;
   findByTokenHash(
     hash: string,
   ): Promise<{ uid: string; data: StoredSubscription } | null>;
@@ -87,55 +98,76 @@ export async function startSubscription(
     return { ok: false, error: 'invalid' };
   }
 
-  const existing = await deps.store.get(caller.uid);
-
-  if (
-    existing &&
-    (existing.status === 'active' || existing.status === 'paused') &&
-    existing.email === caller.email
-  ) {
-    await deps.store.set(caller.uid, { ...existing, parliaments });
-    return { ok: true, status: existing.status };
-  }
-
-  if (
-    existing?.status === 'pending' &&
-    existing.requested_at &&
-    deps.now.getTime() - existing.requested_at.getTime() < RESEND_MIN_GAP_MS
-  ) {
-    return { ok: false, error: 'too_soon' };
-  }
-
   const { token, hash } = createConfirmToken();
-  const pending: StoredSubscription = {
-    status: 'pending',
-    email: caller.email,
-    parliaments,
-    confirm_token_hash: hash,
-    confirm_expires_at: new Date(deps.now.getTime() + CONFIRM_TOKEN_TTL_MS),
-    requested_at: deps.now,
-    confirmed_at: null,
-    consent_text_version: EMAIL_CONSENT_VERSION,
-  };
-  // Stored before sending: a mail whose token is not stored yet would carry a
-  // link that does not work.
-  await deps.store.set(caller.uid, pending);
+  const email = caller.email;
+  // Decided and written in one transaction: two requests at once would
+  // otherwise both pass the resend gap and send two mails.
+  const decision = await deps.store.update(
+    caller.uid,
+    (
+      existing,
+    ): {
+      next?: StoredSubscription;
+      value:
+        | { send: false; result: DossierResult }
+        | { send: true; previous: StoredSubscription | null };
+    } => {
+      if (
+        existing &&
+        (existing.status === 'active' || existing.status === 'paused') &&
+        existing.email === email
+      ) {
+        return {
+          next: { ...existing, parliaments },
+          value: { send: false, result: { ok: true, status: existing.status } },
+        };
+      }
+      if (
+        existing?.status === 'pending' &&
+        existing.requested_at &&
+        deps.now.getTime() - existing.requested_at.getTime() < RESEND_MIN_GAP_MS
+      ) {
+        return {
+          value: { send: false, result: { ok: false, error: 'too_soon' } },
+        };
+      }
+      // Stored before sending: a mail whose token is not stored yet would
+      // carry a link that does not work.
+      return {
+        next: {
+          status: 'pending',
+          email,
+          parliaments,
+          confirm_token_hash: hash,
+          confirm_expires_at: new Date(
+            deps.now.getTime() + CONFIRM_TOKEN_TTL_MS,
+          ),
+          requested_at: deps.now,
+          confirmed_at: null,
+          consent_text_version: EMAIL_CONSENT_VERSION,
+        },
+        value: { send: true, previous: existing },
+      };
+    },
+  );
+  if (!decision.send) {
+    return decision.result;
+  }
 
   const confirmUrl = `${deps.siteUrl}/dossier/bestaetigen?token=${token}`;
   try {
-    await deps.sendMail(
-      confirmDossierMail(caller.email, confirmUrl, deps.siteUrl),
-    );
+    await deps.sendMail(confirmDossierMail(email, confirmUrl, deps.siteUrl));
   } catch (error) {
     console.error('Could not send the dossier confirm mail', error);
     // No mail went out, so nothing may claim one did: a pending doc would
     // read as "link sent" and count as subscribed. The earlier state comes
-    // back, and with it any earlier link that is still valid.
-    if (existing) {
-      await deps.store.set(caller.uid, existing);
-    } else {
-      await deps.store.delete(caller.uid);
-    }
+    // back, and with it any earlier link that is still valid, unless another
+    // request has replaced this attempt in the meantime.
+    await deps.store.update(caller.uid, (current) =>
+      current?.confirm_token_hash === hash
+        ? { next: decision.previous, value: undefined }
+        : { value: undefined },
+    );
     return { ok: false, error: 'send_failed' };
   }
 
@@ -187,16 +219,6 @@ async function changeConfirmed(
   }
   await deps.store.set(caller.uid, next);
   return { ok: true, status: next.status };
-}
-
-export function updateParliaments(
-  input: { caller: Caller; parliaments: unknown },
-  deps: Deps,
-): Promise<DossierResult> {
-  const parliaments = parseDossierParliaments(input.parliaments);
-  return changeConfirmed(input.caller, deps, (existing) =>
-    parliaments ? { ...existing, parliaments } : null,
-  );
 }
 
 /** Pausing and resuming only apply to a confirmed address: a pending one is

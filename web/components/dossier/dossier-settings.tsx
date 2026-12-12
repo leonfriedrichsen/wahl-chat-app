@@ -30,11 +30,10 @@ import {
 } from '@/lib/dossier/subscription';
 import {
   deleteDossierTopics,
-  saveDossierTopics,
+  saveDossierSettings,
   setDossierPaused,
   startDossierSubscription,
   unsubscribeDossier,
-  updateDossierParliaments,
 } from '@/lib/dossier/subscription-actions';
 import type { DigestParliamentId } from '@/lib/firebase/firebase.types';
 import { useTranslations } from 'next-intl';
@@ -214,7 +213,6 @@ function PreferencesForm({
 }) {
   const { user, refreshUser } = useAnonymousAuth();
   const t = useTranslations('dossier');
-  const errors = useDossierErrors();
   const savedParliaments = subscription.parliaments;
   const savedTopics = user?.dossier_topics ?? [];
   const savedNote = user?.dossier_topics_note ?? null;
@@ -268,26 +266,21 @@ function PreferencesForm({
     }
     setBusy(true);
     try {
-      if (parliamentsChanged) {
-        const result = await withIdToken((idToken) =>
-          updateDossierParliaments(idToken, parliaments),
-        );
-        if (!result.ok) {
-          errors.toast(result);
-          return;
-        }
-      }
-      if (topicsChanged || noteChanged || kindsChanged) {
-        await runTopicsAction((idToken) =>
-          saveDossierTopics(idToken, {
-            topics,
-            note: normalizedNote,
-            kinds,
-            consentGiven: needsConsent && consent,
+      // One action for both, so the server saves all of it or nothing.
+      await runTopicsAction((idToken) =>
+        saveDossierSettings(idToken, {
+          ...(parliamentsChanged && { parliaments }),
+          ...((topicsChanged || noteChanged || kindsChanged) && {
+            topics: {
+              topics,
+              note: normalizedNote,
+              kinds,
+              consentGiven: needsConsent && consent,
+            },
           }),
-        );
-        await refreshUser();
-      }
+        }),
+      );
+      await refreshUser();
       reset();
       toast.success(t('settings.saved'));
     } catch (error) {
